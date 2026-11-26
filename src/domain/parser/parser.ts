@@ -16,6 +16,8 @@
 
 import type { BorradorGasto, MotivoRevision, ResultadoParseo } from './types';
 
+import type { Categoria } from '@/domain/types';
+
 import { clasificarConcepto } from './clasificar';
 import { detectarMontos, MESES, UNIDADES, type MontoDetectado } from './monto';
 import { normalizar, tokenizar, type Token } from './normalizar';
@@ -261,6 +263,7 @@ function crearItem(
   textoBloque: string,
   motivos: Set<MotivoRevision>,
   dudoso: boolean,
+  categorias?: Categoria[],
 ): BorradorGasto {
   const equipo = detectarEquipo(fragmento) ?? detectarEquipo(textoBloque);
   const limpio = limpiarConcepto(fragmento, equipo);
@@ -278,7 +281,7 @@ function crearItem(
   if (monto !== null && monto.confianza < 0.7) motivos.add('monto-ambiguo');
 
   const sugerencia = limpio.concepto
-    ? clasificarConcepto(limpio.concepto)
+    ? clasificarConcepto(limpio.concepto, categorias)
     : null;
 
   if (sugerencia && sugerencia.confianza < 0.5) {
@@ -305,10 +308,13 @@ function parsearBloque(
   bloque: Bloque,
   normalizado: string,
   motivos: Set<MotivoRevision>,
+  categorias?: Categoria[],
 ): BorradorGasto[] {
   if (bloque.montos.length === 0) {
     const fragmento = normalizado.slice(bloque.inicio, bloque.fin);
-    return [crearItem(null, fragmento, fragmento, motivos, false)];
+    return [
+      crearItem(null, fragmento, fragmento, motivos, false, categorias),
+    ];
   }
 
   if (bloque.montos.length === 1) {
@@ -319,7 +325,14 @@ function parsearBloque(
     // Se prueban ambos lados con motivos temporales: si el concepto está
     // antes del monto se usa ese; si no, el que está después.
     const motivosAntes = new Set<MotivoRevision>();
-    const itemAntes = crearItem(monto, antes, textoBloque, motivosAntes, false);
+    const itemAntes = crearItem(
+      monto,
+      antes,
+      textoBloque,
+      motivosAntes,
+      false,
+      categorias,
+    );
     if (itemAntes.concepto) {
       motivosAntes.forEach((motivo) => motivos.add(motivo));
       return [itemAntes];
@@ -327,7 +340,14 @@ function parsearBloque(
 
     const despues = normalizado.slice(monto.fin, bloque.fin);
     const motivosDespues = new Set<MotivoRevision>();
-    const itemDespues = crearItem(monto, despues, textoBloque, motivosDespues, false);
+    const itemDespues = crearItem(
+      monto,
+      despues,
+      textoBloque,
+      motivosDespues,
+      false,
+      categorias,
+    );
 
     if (itemDespues.concepto) {
       motivosDespues.forEach((motivo) => motivos.add(motivo));
@@ -356,13 +376,16 @@ function parsearBloque(
       fragmento = normalizado.slice(monto.fin, hasta);
     }
 
-    items.push(crearItem(monto, fragmento, textoBloque, motivos, true));
+    items.push(crearItem(monto, fragmento, textoBloque, motivos, true, categorias));
   }
 
   return items;
 }
 
-export function parsearMensaje(texto: string): ResultadoParseo {
+export function parsearMensaje(
+  texto: string,
+  opciones: { categorias?: Categoria[] } = {},
+): ResultadoParseo {
   const normalizado = normalizar(texto);
   const montos = detectarMontos(texto);
   const bloques = construirBloques(normalizado, montos);
@@ -370,7 +393,7 @@ export function parsearMensaje(texto: string): ResultadoParseo {
   const items: BorradorGasto[] = [];
 
   for (const bloque of bloques) {
-    items.push(...parsearBloque(bloque, normalizado, motivos));
+    items.push(...parsearBloque(bloque, normalizado, motivos, opciones.categorias));
   }
 
   return {
