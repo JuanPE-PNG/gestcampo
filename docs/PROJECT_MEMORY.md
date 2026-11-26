@@ -192,7 +192,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | **F1** | Spike del parser con datos de prueba | **Completada** |
 | F2 | Captura offline (chat + persistencia) | **Completada** |
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
-| F4 | Días, categorías y flujo de revisión | **En curso** (sesión 1 de 3) |
+| F4 | Días, categorías y flujo de revisión | **En curso** (sesión 2 de 3) |
 | F5 | Informes PDF + exportación Excel | Pendiente |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Pendiente |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
@@ -277,8 +277,8 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 ### F4 en detalle
 
 - [x] **Sesión 1.** Resúmenes por día, gastos por fecha, revisión individual y del día, y CRUD de categorías.
-- [x] 10 pruebas nuevas (132 en total).
-- [ ] **Sesión 2.** Pantalla Días y detalle del día con edición.
+- [x] **Sesión 2.** Pantalla Días con totales y badges; detalle del día con filtros, revisión y edición.
+- [x] 14 pruebas nuevas (136 en total).
 - [ ] **Sesión 3.** Categorías en Ajustes, filtros de revisión y cierre.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
@@ -319,8 +319,9 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Gastos estructurados: el parser convierte cada mensaje en gastos persistidos, con categoría, etiqueta, equipo y confianza.
 - Edición y anulación de gastos con historial de cada cambio y selector de categoría.
 - Parser con sinónimos, abreviaturas y cláusula sin monto; adversarios al 100%.
-- Resúmenes por día, revisión de gastos y CRUD de categorías (sin pantalla todavía).
-- `npm run verify` ejecuta typecheck, lint y tests (132 pruebas).
+- Resúmenes por día, revisión de gastos y CRUD de categorías.
+- Pantalla Días con totales, badges y detalle por fecha con filtros y edición.
+- `npm run verify` ejecuta typecheck, lint y tests (136 pruebas).
 
 **No existe todavía:**
 
@@ -373,6 +374,15 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F4, sesión 2: pantalla Días y detalle
+
+- Pestaña Días real: lista de fechas con total, cantidad y badges de pendientes, sin monto y anulados.
+- Detalle del día: total, gastos, filtros (todos, pendientes, sin monto, anulados), revisión individual y “marcar día como revisado”.
+- Edición y anulación reutilizando el editor del chat.
+- Fechas legibles: “Hoy”, “Ayer” y “25 nov 2026”; helper con 4 pruebas.
+- Pruebas: **136**.
+- Próximo paso: sesión 3 — categorías en Ajustes y cierre de F4.
 
 ### 2026-11-26 — F4, sesión 1: datos de días y categorías
 
