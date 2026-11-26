@@ -125,6 +125,16 @@ const MIGRACIONES: Migracion[] = [
       END;
     `);
   },
+
+  async (db) => {
+    await db.execAsync(`
+      ALTER TABLE categorias ADD COLUMN creado_en TEXT;
+
+      UPDATE categorias
+      SET creado_en = '2026-01-01T00:00:00.000Z'
+      WHERE creado_en IS NULL;
+    `);
+  },
 ];
 
 export const VERSION_ESQUEMA = MIGRACIONES.length;

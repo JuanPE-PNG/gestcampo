@@ -28,6 +28,12 @@ describe('migraciones', () => {
       'SELECT COUNT(*) AS total FROM categorias',
     );
     expect(categorias?.total).toBe(5);
+
+    const conFecha = await db.getFirstAsync<{ creado_en: string }>(
+      'SELECT creado_en FROM categorias WHERE id = ?',
+      ['otros'],
+    );
+    expect(conFecha?.creado_en).toBeTruthy();
   });
 
   it('se puede ejecutar dos veces sin romper', async () => {

@@ -270,8 +270,8 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 1.** Esquema v2: categorías, gastos e historial; triggers de protección.
 - [x] Conversión pura de borradores del parser a gastos (`src/domain/gastos/desde-mensaje.ts`).
 - [x] Persistencia transaccional de los gastos de un mensaje y estado de interpretación.
-- [x] 12 pruebas nuevas (111 en total).
-- [ ] **Sesión 2.** Mostrar los gastos bajo cada mensaje, edición y anulación con historial.
+- [x] **Sesión 2.** Gastos visibles bajo cada mensaje, editor, anulación con motivo e historial.
+- [x] 19 pruebas nuevas (118 en total).
 - [ ] **Sesión 3.** Sinónimos y abreviaturas del parser, cierre y merge.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
@@ -310,7 +310,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Evaluación final de F1 con reserva y adversarios, y decisión documentada en `docs/DECISION_PARSER.md`.
 - Chat offline funcional: guarda mensajes en SQLite al instante, con triggers de inmutabilidad.
 - Gastos estructurados: el parser convierte cada mensaje en gastos persistidos, con categoría, etiqueta, equipo y confianza.
-- `npm run verify` ejecuta typecheck, lint y tests (111 pruebas).
+- Edición y anulación de gastos con historial de cada cambio y selector de categoría.
+- `npm run verify` ejecuta typecheck, lint y tests (118 pruebas).
 
 **No existe todavía:**
 
@@ -364,6 +365,16 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F3, sesión 2: edición, anulación e historial
+
+- Cada mensaje muestra debajo sus gastos interpretados, con monto, categoría, etiqueta y estado.
+- Editor de gasto: monto, concepto, categoría, etiqueta de “Otros”, fecha y motivo.
+- Anulación con confirmación y motivo; el gasto no se borra y deja de contar.
+- Historial visible dentro del editor.
+- Migración v3: fecha de creación en categorías.
+- Pruebas: **118** (7 nuevas de actualización, anulación, historial y categorías).
+- Próximo paso: sesión 3 — sinónimos y abreviaturas del parser, cierre de F3 y merge.
 
 ### 2026-11-26 — F3, sesión 1: gastos persistidos
 

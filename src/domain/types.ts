@@ -88,3 +88,13 @@ export interface DiaResumen {
   cantidadSinCategoria: number;
   cantidadSinRevisar: number;
 }
+
+export interface HistorialGasto {
+  id: ID;
+  gastoId: ID;
+  campo: string;
+  valorAnterior: string | null;
+  valorNuevo: string | null;
+  motivo: string | null;
+  creadoEn: InstanteISO;
+}
