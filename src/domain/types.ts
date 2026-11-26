@@ -27,6 +27,13 @@ export type TipoMensaje = 'texto' | 'audio';
 
 export type EstadoParseo = 'pendiente' | 'interpretado' | 'con_error';
 
+/** Confianza por campo de un gasto (0 a 1). */
+export type ConfianzaGasto = {
+  monto: number;
+  concepto: number;
+  categoria: number;
+};
+
 export interface Mensaje {
   id: ID;
   deviceId: string;
@@ -55,14 +62,19 @@ export interface Gasto {
   fecha: FechaLocal;
   creadoEn: InstanteISO;
   actualizadoEn: InstanteISO;
-  /** Monto en unidades menores (centavos). Entero. */
-  montoMenor: number;
+  /** Monto en unidades menores (centavos). null si no se pudo determinar. */
+  montoMenor: number | null;
   moneda: string;
   concepto: string;
   categoriaId: ID | null;
+  /** Etiqueta libre cuando la categoría es “Otros”. */
+  etiqueta: string | null;
   /** Equipo afectado, texto libre (tractor, bomba, etc.). */
   equipo: string | null;
+  cantidad: number | null;
+  unidad: string | null;
   nota: string | null;
+  confianza: ConfianzaGasto;
   estadoCiclo: EstadoCiclo;
   estadoSync: EstadoSincronizacion;
   /** Sube con cada edición; sirve para resolver conflictos de sincronización. */

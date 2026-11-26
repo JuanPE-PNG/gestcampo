@@ -44,6 +44,87 @@ const MIGRACIONES: Migracion[] = [
       END;
     `);
   },
+
+  async (db) => {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS categorias (
+        id TEXT PRIMARY KEY NOT NULL,
+        nombre TEXT NOT NULL,
+        orden INTEGER NOT NULL,
+        es_respaldo INTEGER NOT NULL DEFAULT 0
+      );
+
+      INSERT OR IGNORE INTO categorias (id, nombre, orden, es_respaldo) VALUES
+        ('insumos', 'Insumos', 1, 0),
+        ('reparacion-maquinaria', 'Reparación de maquinaria', 2, 0),
+        ('reparacion-instrumental', 'Reparación de instrumental', 3, 0),
+        ('insumos-plantacion', 'Insumos de plantación', 4, 0),
+        ('otros', 'Otros', 5, 1);
+
+      CREATE TABLE IF NOT EXISTS gastos (
+        id TEXT PRIMARY KEY NOT NULL,
+        mensaje_id TEXT NOT NULL REFERENCES mensajes(id),
+        fecha TEXT NOT NULL,
+        creado_en TEXT NOT NULL,
+        actualizado_en TEXT NOT NULL,
+        monto_menor INTEGER,
+        moneda TEXT NOT NULL,
+        concepto TEXT NOT NULL,
+        categoria_id TEXT REFERENCES categorias(id),
+        etiqueta TEXT,
+        equipo TEXT,
+        cantidad REAL,
+        unidad TEXT,
+        nota TEXT,
+        estado_ciclo TEXT NOT NULL DEFAULT 'propuesto'
+          CHECK (estado_ciclo IN ('propuesto', 'revisado', 'anulado')),
+        estado_sync TEXT NOT NULL DEFAULT 'local'
+          CHECK (estado_sync IN ('local', 'en_cola', 'sincronizado', 'error')),
+        confianza_monto REAL NOT NULL DEFAULT 0,
+        confianza_concepto REAL NOT NULL DEFAULT 0,
+        confianza_categoria REAL NOT NULL DEFAULT 0,
+        version INTEGER NOT NULL DEFAULT 1
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_gastos_mensaje ON gastos (mensaje_id);
+      CREATE INDEX IF NOT EXISTS idx_gastos_fecha ON gastos (fecha);
+
+      CREATE TABLE IF NOT EXISTS gastos_historial (
+        id TEXT PRIMARY KEY NOT NULL,
+        gasto_id TEXT NOT NULL REFERENCES gastos(id),
+        campo TEXT NOT NULL,
+        valor_anterior TEXT,
+        valor_nuevo TEXT,
+        motivo TEXT,
+        creado_en TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_historial_gasto
+        ON gastos_historial (gasto_id);
+
+      CREATE TRIGGER IF NOT EXISTS gastos_no_delete
+      BEFORE DELETE ON gastos
+      BEGIN
+        SELECT RAISE(ABORT, 'los gastos se anulan, no se borran');
+      END;
+
+      DROP TRIGGER IF EXISTS mensajes_no_update;
+
+      CREATE TRIGGER mensajes_no_update
+      BEFORE UPDATE ON mensajes
+      WHEN NOT (
+        OLD.id IS NEW.id AND
+        OLD.device_id IS NEW.device_id AND
+        OLD.creado_en IS NEW.creado_en AND
+        OLD.tipo IS NEW.tipo AND
+        OLD.texto IS NEW.texto AND
+        OLD.audio_uri IS NEW.audio_uri
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'los mensajes son inmutables');
+      END;
+    `);
+  },
 ];
 
 export const VERSION_ESQUEMA = MIGRACIONES.length;

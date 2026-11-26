@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-11-26
-> **Fase actual:** F2 — Captura offline (implementada, falta prueba en dispositivo)
+> **Fase actual:** F3 — Gastos estructurados (en curso)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -190,14 +190,15 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 |---|---|---|
 | **F0** | Fundaciones: repo, Expo, estructura, tema, documentación, pruebas | Completada (queda build de desarrollo) |
 | **F1** | Spike del parser con datos de prueba | **Completada** |
-| F2 | Captura offline (chat + persistencia) | **Implementada** (falta prueba en teléfono) |
-| F3 | Gastos estructurados (parser, edición, historial, anulación) | Pendiente |
+| F2 | Captura offline (chat + persistencia) | **Completada** |
+| F3 | Gastos estructurados (parser, edición, historial, anulación) | **En curso** (sesión 1 de 3) |
 | F4 | Días, categorías y flujo de revisión | Pendiente |
 | F5 | Informes PDF + exportación Excel | Pendiente |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Pendiente |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
 | F7 | Voz | Pendiente |
-| F8 | Endurecimiento, rendimiento y piloto | Pendiente |
+| F8 | UX/UI y accesibilidad | Pendiente |
+| F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
 Hitos usables: **M1** al terminar F2 (bloc de notas), **M2** al terminar F4 (registro completo), **M3** al terminar F5 (MVP con informes).
 
@@ -246,7 +247,32 @@ Decisión: **parser por reglas, local, sin IA externa**. Los tres fallos adversa
 - [x] `device_id` generado una vez y persistido.
 - [x] Chat funcional: burbujas, hora local, envío, estado vacío, error y reintento.
 - [x] 9 pruebas de datos con SQLite real en memoria (`better-sqlite3`).
-- [ ] Prueba manual en el teléfono: modo avión, 20 mensajes, matar la app y reabrir.
+- [x] Prueba manual en el teléfono: modo avión, 20 mensajes, matar la app y reabrir. **Funciona.**
+
+### F8 en detalle (UX/UI)
+
+Fase dedicada a que la app se vea y se sienta bien, **después** de F7 y **antes** del endurecimiento y el piloto. Las decisiones de diseño se aplican de forma continua; F8 es la pasada de cierre.
+
+- Sistema visual definitivo: tipografía, color, espaciado, iconografía.
+- Chat: burbujas, agrupación por fecha, estados de envío.
+- Días, detalle del día, informes y ajustes con la misma identidad.
+- Microinteracciones: envío, confirmación, háptica.
+- Estados vacíos, de carga, de error y sin conexión.
+- Accesibilidad: contraste, tamaños, lectores de pantalla, objetivos táctiles.
+- Onboarding de tres pasos.
+- Ícono de app y splash definitivos.
+- Prueba de usabilidad con la persona real.
+
+F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
+
+### F3 en detalle
+
+- [x] **Sesión 1.** Esquema v2: categorías, gastos e historial; triggers de protección.
+- [x] Conversión pura de borradores del parser a gastos (`src/domain/gastos/desde-mensaje.ts`).
+- [x] Persistencia transaccional de los gastos de un mensaje y estado de interpretación.
+- [x] 12 pruebas nuevas (111 en total).
+- [ ] **Sesión 2.** Mostrar los gastos bajo cada mensaje, edición y anulación con historial.
+- [ ] **Sesión 3.** Sinónimos y abreviaturas del parser, cierre y merge.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -283,7 +309,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Clasificación por categorías con regla de **Otros + etiqueta** y confianza por campo.
 - Evaluación final de F1 con reserva y adversarios, y decisión documentada en `docs/DECISION_PARSER.md`.
 - Chat offline funcional: guarda mensajes en SQLite al instante, con triggers de inmutabilidad.
-- `npm run verify` ejecuta typecheck, lint y tests (99 pruebas).
+- Gastos estructurados: el parser convierte cada mensaje en gastos persistidos, con categoría, etiqueta, equipo y confianza.
+- `npm run verify` ejecuta typecheck, lint y tests (111 pruebas).
 
 **No existe todavía:**
 
@@ -318,7 +345,6 @@ npm run verify       # las tres anteriores, en orden
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **Parser (F3):** agregar sinónimos (“repuestos”), abreviaturas (“rep.”) y el caso de cláusula sin monto después de un separador. Ver `docs/DECISION_PARSER.md` §6.
-- **F2:** falta la prueba manual en el teléfono (modo avión, matar la app y reabrir). El resto está implementado y probado.
 - **EAS:** no hay proyecto ni perfil de build configurado.
 - **Voz:** falta elegir librería y confirmar que requiere development build.
 - **Datos de prueba:** se van a generar sintéticos; no se usan datos reales.
@@ -338,6 +364,25 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F3, sesión 1: gastos persistidos
+
+- Esquema v2: tablas `categorias` (5 sembradas), `gastos` y `gastos_historial`.
+- El trigger de mensajes ahora permite cambiar **solo** `estado_parseo`; el texto sigue inmutable.
+- Los gastos no se borran: trigger que obliga a anular.
+- Conversión pura parser → gastos, con fecha local, moneda y confianza.
+- Persistencia transaccional: si falla un gasto, no queda ninguno a medias.
+- Al enviar un mensaje: primero se guarda, después se interpreta; si el parser falla, el mensaje no se pierde.
+- Pruebas: **111** (12 nuevas).
+- Próximo paso: sesión 2 — mostrar los gastos bajo cada mensaje y permitir editar/anular con historial.
+
+### 2026-11-26 — F2 cerrada y nueva fase de UX/UI
+
+- La prueba manual de F2 pasó: el chat guarda en modo avión y sobrevive a matar la app.
+- Se corrigió el teclado en Android (edge-to-edge): `behavior="padding"` y `tabBarHideOnKeyboard`.
+- **F2 completada.**
+- Se creó **F8 — UX/UI y accesibilidad**, antes del endurecimiento. El antiguo F8 (endurecimiento y piloto) pasa a **F9**.
+- F3 arranca: gastos estructurados.
 
 ### 2026-11-26 — F2: captura offline
 

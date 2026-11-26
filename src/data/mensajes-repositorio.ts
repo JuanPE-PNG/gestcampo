@@ -73,3 +73,15 @@ export async function contarMensajes(db: BaseDatos): Promise<number> {
   );
   return fila?.total ?? 0;
 }
+
+/** Cambia solo el estado de interpretación; el resto del mensaje sigue inmutable. */
+export async function marcarEstadoParseo(
+  db: BaseDatos,
+  mensajeId: string,
+  estado: Mensaje['estadoParseo'],
+): Promise<void> {
+  await db.runAsync('UPDATE mensajes SET estado_parseo = ? WHERE id = ?', [
+    estado,
+    mensajeId,
+  ]);
+}

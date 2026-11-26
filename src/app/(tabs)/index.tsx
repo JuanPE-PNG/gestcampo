@@ -64,7 +64,7 @@ export default function ChatScreen() {
   const enviar = async (texto: string): Promise<boolean> => {
     setEnviando(true);
     try {
-      const mensaje = await enviarMensaje(texto);
+      const { mensaje } = await enviarMensaje(texto);
       setMensajes((anteriores) => [mensaje, ...anteriores]);
       setError(null);
       return true;
