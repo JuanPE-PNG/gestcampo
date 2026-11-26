@@ -246,14 +246,10 @@ function construirBloques(normalizado: string, montos: MontoDetectado[]): Bloque
   }
 
   if (pendiente) {
-    if (resultado.length > 0) {
-      resultado[resultado.length - 1] = unir(
-        resultado[resultado.length - 1],
-        pendiente,
-      );
-    } else {
-      resultado.push(pendiente);
-    }
+    // Un fragmento sin monto al final es un gasto aparte: "aceite 45.000 y filtro".
+    // Los fragmentos sin monto al inicio se unen al monto que viene después
+    // (notas de voz).
+    resultado.push(pendiente);
   }
 
   return resultado;

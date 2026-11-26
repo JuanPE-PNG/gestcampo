@@ -43,6 +43,8 @@ Ninguno es un problema de arquitectura: dos son vocabulario y uno es un caso lí
 
 **No se corrigieron en F1 a propósito**, para no contaminar la línea base. Se resuelven en F3, donde el vocabulario pasa a ser configurable por el usuario y aprendido de las correcciones.
 
+**Corregidos en F3** (ver §9).
+
 ## 5. Decisión
 
 **Se adopta el parser por reglas, local, sin servicios externos.**
@@ -86,3 +88,22 @@ Si un cambio futuro baja cualquiera de estos números, el CI falla.
 - **El corpus es sintético.** El vocabulario real será más amplio y desordenado. Mitigación: reglas aprendidas, revisión asistida y medición durante el piloto.
 - **El 100% de desarrollo puede engañar.** Por eso la decisión se apoya en la reserva y los adversarios, no en el desarrollo.
 - **Las reglas pueden crecer sin control.** Cada sinónimo nuevo debe venir con su caso de prueba.
+
+## 9. Actualización F3 (2026-11-26)
+
+En F3 se corrigieron los tres fallos que dejó la evaluación de F1:
+
+1. **“repuestos”** se agregó como sinónimo de reparación de maquinaria.
+2. **Abreviaturas** “rep.”, “repa”, “repar” y “mant.” se normalizan a reparación antes de clasificar.
+3. Una **cláusula sin monto después de un separador** ahora crea un gasto aparte con monto nulo: `aceite 45.000 y filtro` produce dos gastos.
+
+Re-medición después de los cambios:
+
+| Corpus | Estructura | Categorías | Montos |
+|---|---|---|---|
+| Reserva (50) | 100% | 100% | 100% |
+| Adversarios (27) | **100%** | **100%** | **100%** |
+
+`evaluacion-final.test.ts` ahora exige **cero fallos** en los adversarios, además de los umbrales anteriores.
+
+**Nota metodológica:** esos tres casos dejaron de ser ciegos al usarse para corregir, tal como estaba previsto en §6. La reserva sigue siendo el conjunto no contaminado.

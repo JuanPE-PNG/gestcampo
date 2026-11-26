@@ -6,6 +6,7 @@ import {
   contarMensajes,
   insertarMensaje,
   listarMensajes,
+  marcarEstadoParseo,
 } from './mensajes-repositorio';
 
 function crearMensaje(parcial: Partial<Mensaje> = {}): Mensaje {
@@ -75,5 +76,16 @@ describe('repositorio de mensajes', () => {
 
     await insertarMensaje(db, crearMensaje());
     expect(await contarMensajes(db)).toBe(1);
+  });
+
+  it('marca el estado de interpretación sin tocar el texto', async () => {
+    const db = await baseDePrueba();
+    await insertarMensaje(db, crearMensaje());
+
+    await marcarEstadoParseo(db, 'm1', 'interpretado');
+
+    const [recuperado] = await listarMensajes(db);
+    expect(recuperado.estadoParseo).toBe('interpretado');
+    expect(recuperado.texto).toBe('aceite 45.000');
   });
 });

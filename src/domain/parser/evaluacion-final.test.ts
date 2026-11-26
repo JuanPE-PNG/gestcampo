@@ -54,4 +54,10 @@ describe('evaluación final de F1', () => {
   it('los montos de los adversarios se mantienen', () => {
     expect(montosAdversarios.exactitud).toBeGreaterThanOrEqual(0.9);
   });
+
+  it('no quedan fallos conocidos en los adversarios', () => {
+    expect(adversarios.fallas).toEqual([]);
+    expect(adversarios.categorias.exactitud).toBe(1);
+    expect(montosAdversarios.exactitud).toBe(1);
+  });
 });

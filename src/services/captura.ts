@@ -2,11 +2,26 @@ import * as Crypto from 'expo-crypto';
 
 import { getDb } from '@/data/db-expo';
 import { obtenerDeviceId } from '@/data/dispositivo';
-import { insertarMensaje, listarMensajes } from '@/data/mensajes-repositorio';
-import type { Mensaje } from '@/domain/types';
+import { insertarGastos } from '@/data/gastos-repositorio';
+import {
+  insertarMensaje,
+  listarMensajes,
+  marcarEstadoParseo,
+} from '@/data/mensajes-repositorio';
+import { gastosDesdeParseo } from '@/domain/gastos/desde-mensaje';
+import { parsearMensaje } from '@/domain/parser/parser';
+import type { Gasto, Mensaje } from '@/domain/types';
 
-/** Guarda un mensaje de texto en el teléfono. No necesita red. */
-export async function enviarMensaje(texto: string): Promise<Mensaje> {
+export type ResultadoCaptura = {
+  mensaje: Mensaje;
+  gastos: Gasto[];
+};
+
+/**
+ * Guarda el mensaje primero y después lo interpreta.
+ * Si el parser falla, el mensaje queda igual: nunca se pierde una anotación.
+ */
+export async function enviarMensaje(texto: string): Promise<ResultadoCaptura> {
   const db = await getDb();
   const deviceId = await obtenerDeviceId(db, () => Crypto.randomUUID());
 
@@ -21,7 +36,25 @@ export async function enviarMensaje(texto: string): Promise<Mensaje> {
   };
 
   await insertarMensaje(db, mensaje);
-  return mensaje;
+
+  try {
+    const resultado = parsearMensaje(mensaje.texto);
+    const gastos = gastosDesdeParseo(mensaje, resultado, {
+      id: () => Crypto.randomUUID(),
+      ahora: () => new Date().toISOString(),
+    });
+
+    await insertarGastos(db, gastos);
+    await marcarEstadoParseo(db, mensaje.id, 'interpretado');
+
+    return {
+      mensaje: { ...mensaje, estadoParseo: 'interpretado' },
+      gastos,
+    };
+  } catch {
+    await marcarEstadoParseo(db, mensaje.id, 'con_error');
+    return { mensaje: { ...mensaje, estadoParseo: 'con_error' }, gastos: [] };
+  }
 }
 
 /** Trae los mensajes del más nuevo al más viejo. */

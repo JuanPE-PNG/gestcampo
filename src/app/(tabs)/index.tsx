@@ -12,13 +12,37 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BarraEntrada } from '@/components/chat/barra-entrada';
-import { BurbujaMensaje } from '@/components/chat/burbuja-mensaje';
-import type { Mensaje } from '@/domain/types';
+import { EditorGasto } from '@/components/chat/editor-gasto';
+import { MensajeItem } from '@/components/chat/mensaje-item';
+import type { CambiosGasto } from '@/data/gastos-repositorio';
+import type { Categoria, Gasto, HistorialGasto, Mensaje } from '@/domain/types';
 import { cargarMensajes, enviarMensaje } from '@/services/captura';
+import {
+  anularGastoPorId,
+  cargarCategorias,
+  cargarGastos,
+  cargarHistorial,
+  editarGasto,
+} from '@/services/gastos';
 import { colors, fontSize, radius, spacing } from '@/theme/tokens';
+
+function agruparPorMensaje(gastos: Gasto[]): Record<string, Gasto[]> {
+  const mapa: Record<string, Gasto[]> = {};
+  for (const gasto of gastos) {
+    (mapa[gasto.mensajeId] ??= []).push(gasto);
+  }
+  return mapa;
+}
 
 export default function ChatScreen() {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+  const [gastosPorMensaje, setGastosPorMensaje] = useState<
+    Record<string, Gasto[]>
+  >({});
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [seleccionado, setSeleccionado] = useState<Gasto | null>(null);
+  const [historial, setHistorial] = useState<HistorialGasto[]>([]);
+  const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,13 +52,20 @@ export default function ChatScreen() {
 
     async function cargarInicial() {
       try {
-        const guardados = await cargarMensajes();
+        const [mensajesGuardados, gastosGuardados, categoriasGuardadas] =
+          await Promise.all([
+            cargarMensajes(),
+            cargarGastos(),
+            cargarCategorias(),
+          ]);
         if (!activo) return;
-        setMensajes(guardados);
+        setMensajes(mensajesGuardados);
+        setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
+        setCategorias(categoriasGuardadas);
         setError(null);
       } catch {
         if (activo) {
-          setError('No se pudieron cargar los mensajes guardados.');
+          setError('No se pudieron cargar los datos guardados.');
         }
       } finally {
         if (activo) setCargando(false);
@@ -51,11 +82,18 @@ export default function ChatScreen() {
   const reintentar = useCallback(async () => {
     setCargando(true);
     try {
-      const guardados = await cargarMensajes();
-      setMensajes(guardados);
+      const [mensajesGuardados, gastosGuardados, categoriasGuardadas] =
+        await Promise.all([
+          cargarMensajes(),
+          cargarGastos(),
+          cargarCategorias(),
+        ]);
+      setMensajes(mensajesGuardados);
+      setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
+      setCategorias(categoriasGuardadas);
       setError(null);
     } catch {
-      setError('No se pudieron cargar los mensajes guardados.');
+      setError('No se pudieron cargar los datos guardados.');
     } finally {
       setCargando(false);
     }
@@ -64,8 +102,12 @@ export default function ChatScreen() {
   const enviar = async (texto: string): Promise<boolean> => {
     setEnviando(true);
     try {
-      const mensaje = await enviarMensaje(texto);
+      const { mensaje, gastos } = await enviarMensaje(texto);
       setMensajes((anteriores) => [mensaje, ...anteriores]);
+      setGastosPorMensaje((anteriores) => ({
+        ...anteriores,
+        [mensaje.id]: gastos,
+      }));
       setError(null);
       return true;
     } catch {
@@ -73,6 +115,55 @@ export default function ChatScreen() {
       return false;
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const nombreCategoria = (categoriaId: string | null): string =>
+    categorias.find((categoria) => categoria.id === categoriaId)?.nombre ??
+    'Sin categoría';
+
+  const abrirEditor = useCallback(async (gasto: Gasto) => {
+    setSeleccionado(gasto);
+    setHistorial([]);
+    try {
+      setHistorial(await cargarHistorial(gasto.id));
+    } catch {
+      setHistorial([]);
+    }
+  }, []);
+
+  const actualizarEnMapa = (gasto: Gasto) => {
+    setGastosPorMensaje((anteriores) => ({
+      ...anteriores,
+      [gasto.mensajeId]: (anteriores[gasto.mensajeId] ?? []).map((item) =>
+        item.id === gasto.id ? gasto : item,
+      ),
+    }));
+  };
+
+  const guardarGasto = async (cambios: CambiosGasto, motivo: string) => {
+    if (!seleccionado) return;
+    setGuardando(true);
+    try {
+      const actualizado = await editarGasto(seleccionado.id, cambios, motivo);
+      if (!actualizado) return;
+      actualizarEnMapa(actualizado);
+      setSeleccionado(null);
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const anularGasto = async (motivo: string) => {
+    if (!seleccionado) return;
+    setGuardando(true);
+    try {
+      const actualizado = await anularGastoPorId(seleccionado.id, motivo);
+      if (!actualizado) return;
+      actualizarEnMapa(actualizado);
+      setSeleccionado(null);
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -122,13 +213,33 @@ export default function ChatScreen() {
             data={mensajes}
             inverted
             keyExtractor={(item) => item.id}
-            renderItem={({ item }) => <BurbujaMensaje mensaje={item} />}
+            renderItem={({ item }) => (
+              <MensajeItem
+                mensaje={item}
+                gastos={gastosPorMensaje[item.id] ?? []}
+                nombreCategoria={nombreCategoria}
+                onEditarGasto={abrirEditor}
+              />
+            )}
             contentContainerStyle={styles.lista}
             keyboardShouldPersistTaps="handled"
           />
         )}
 
         <BarraEntrada onEnviar={enviar} enviando={enviando} />
+
+        {seleccionado ? (
+          <EditorGasto
+            key={seleccionado.id}
+            gasto={seleccionado}
+            categorias={categorias}
+            historial={historial}
+            guardando={guardando}
+            onCerrar={() => setSeleccionado(null)}
+            onGuardar={guardarGasto}
+            onAnular={anularGasto}
+          />
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

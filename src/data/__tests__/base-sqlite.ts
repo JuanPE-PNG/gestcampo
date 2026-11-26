@@ -9,6 +9,7 @@ import type { BaseDatos } from '../tipos';
  */
 export function crearBaseDePrueba(): BaseDatos {
   const db = new Database(':memory:');
+  db.pragma('foreign_keys = ON');
 
   return {
     async execAsync(sql) {

@@ -7,6 +7,8 @@ const casos: [string, string, number][] = [
   ['reparacion de bomba', 'reparacion-maquinaria', 0.95],
   ['cambio de manguera', 'reparacion-maquinaria', 0.95],
   ['soldadura tractor', 'reparacion-maquinaria', 0.95],
+  ['repuestos', 'reparacion-maquinaria', 0.95],
+  ['rep bomba agua', 'reparacion-maquinaria', 0.95],
   ['alambre de pua', 'insumos-plantacion', 0.95],
   ['abono', 'insumos-plantacion', 0.95],
   ['cal', 'insumos-plantacion', 0.95],
