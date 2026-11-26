@@ -1,0 +1,79 @@
+import type { Mensaje } from '@/domain/types';
+
+import { crearBaseDePrueba } from './__tests__/base-sqlite';
+import { migrar } from './migraciones';
+import {
+  contarMensajes,
+  insertarMensaje,
+  listarMensajes,
+} from './mensajes-repositorio';
+
+function crearMensaje(parcial: Partial<Mensaje> = {}): Mensaje {
+  return {
+    id: 'm1',
+    deviceId: 'd1',
+    creadoEn: '2026-01-01T10:00:00.000Z',
+    tipo: 'texto',
+    texto: 'aceite 45.000',
+    audioUri: null,
+    estadoParseo: 'pendiente',
+    ...parcial,
+  };
+}
+
+async function baseDePrueba() {
+  const db = crearBaseDePrueba();
+  await migrar(db);
+  return db;
+}
+
+describe('repositorio de mensajes', () => {
+  it('guarda y recupera un mensaje', async () => {
+    const db = await baseDePrueba();
+    const mensaje = crearMensaje();
+
+    await insertarMensaje(db, mensaje);
+    const [recuperado] = await listarMensajes(db);
+
+    expect(recuperado).toEqual(mensaje);
+  });
+
+  it('ordena del más nuevo al más viejo', async () => {
+    const db = await baseDePrueba();
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'a', creadoEn: '2026-01-01T10:00:00.000Z' }),
+    );
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'b', creadoEn: '2026-01-01T11:00:00.000Z' }),
+    );
+
+    const lista = await listarMensajes(db);
+    expect(lista.map((mensaje) => mensaje.id)).toEqual(['b', 'a']);
+  });
+
+  it('conserva tildes, signos y saltos de línea', async () => {
+    const db = await baseDePrueba();
+    const texto = 'Reparación de la motosierra: $45.000, ¿ok?\nsegunda línea';
+    await insertarMensaje(db, crearMensaje({ texto }));
+
+    const [recuperado] = await listarMensajes(db);
+    expect(recuperado.texto).toBe(texto);
+  });
+
+  it('rechaza identificadores duplicados', async () => {
+    const db = await baseDePrueba();
+    await insertarMensaje(db, crearMensaje());
+
+    await expect(insertarMensaje(db, crearMensaje())).rejects.toThrow();
+  });
+
+  it('cuenta los mensajes guardados', async () => {
+    const db = await baseDePrueba();
+    expect(await contarMensajes(db)).toBe(0);
+
+    await insertarMensaje(db, crearMensaje());
+    expect(await contarMensajes(db)).toBe(1);
+  });
+});
