@@ -100,4 +100,14 @@ describe('parsearMensaje', () => {
     ]);
     expect(resultado.requiereRevision).toBe(true);
   });
+
+  it('crea un segundo gasto sin monto cuando la cláusula no trae monto', () => {
+    const resultado = parsearMensaje('aceite 45.000 y filtro');
+
+    expect(resultado.items).toHaveLength(2);
+    expect(resultado.items[0].montoMenor).toBe(4_500_000);
+    expect(resultado.items[1].montoMenor).toBeNull();
+    expect(resultado.items[1].concepto).toContain('filtro');
+    expect(resultado.requiereRevision).toBe(true);
+  });
 });

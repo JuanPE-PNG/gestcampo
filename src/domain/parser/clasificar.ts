@@ -32,6 +32,8 @@ const REGLAS: Regla[] = [
       'cambio',
       'arreglo',
       'motor',
+      'repuesto',
+      'repuestos',
     ],
   },
   {
@@ -73,6 +75,14 @@ const REGLAS: Regla[] = [
   },
 ];
 
+/** Abreviaturas frecuentes en el campo. */
+const EQUIVALENCIAS: Record<string, string> = {
+  rep: 'reparacion',
+  repa: 'reparacion',
+  repar: 'reparacion',
+  mant: 'reparacion',
+};
+
 export type SugerenciaCategoria = {
   categoriaId: CategoriaPruebaId;
   /** Solo para "otros": nombre exacto del gasto. */
@@ -82,7 +92,12 @@ export type SugerenciaCategoria = {
 
 export function clasificarConcepto(concepto: string): SugerenciaCategoria {
   const normalizado = concepto.trim();
-  const palabras = new Set(normalizado.split(/\s+/).filter(Boolean));
+  const palabras = new Set(
+    normalizado
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((palabra) => EQUIVALENCIAS[palabra] ?? palabra),
+  );
 
   for (const regla of REGLAS) {
     const coincide = regla.palabras.some((palabra) => palabras.has(palabra));

@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-11-26
-> **Fase actual:** F3 — Gastos estructurados (en curso)
+> **Fase actual:** F3 completada — próxima: F4 (días y categorías)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -191,8 +191,8 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | **F0** | Fundaciones: repo, Expo, estructura, tema, documentación, pruebas | Completada (queda build de desarrollo) |
 | **F1** | Spike del parser con datos de prueba | **Completada** |
 | F2 | Captura offline (chat + persistencia) | **Completada** |
-| F3 | Gastos estructurados (parser, edición, historial, anulación) | **En curso** (sesión 1 de 3) |
-| F4 | Días, categorías y flujo de revisión | Pendiente |
+| F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
+| F4 | Días, categorías y flujo de revisión | Próxima |
 | F5 | Informes PDF + exportación Excel | Pendiente |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Pendiente |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
@@ -271,8 +271,8 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] Conversión pura de borradores del parser a gastos (`src/domain/gastos/desde-mensaje.ts`).
 - [x] Persistencia transaccional de los gastos de un mensaje y estado de interpretación.
 - [x] **Sesión 2.** Gastos visibles bajo cada mensaje, editor, anulación con motivo e historial.
-- [x] 19 pruebas nuevas (118 en total).
-- [ ] **Sesión 3.** Sinónimos y abreviaturas del parser, cierre y merge.
+- [x] **Sesión 3.** Sinónimos, abreviaturas y cláusula sin monto; cierre de F3.
+- [x] 23 pruebas nuevas (122 en total).
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -311,7 +311,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Chat offline funcional: guarda mensajes en SQLite al instante, con triggers de inmutabilidad.
 - Gastos estructurados: el parser convierte cada mensaje en gastos persistidos, con categoría, etiqueta, equipo y confianza.
 - Edición y anulación de gastos con historial de cada cambio y selector de categoría.
-- `npm run verify` ejecuta typecheck, lint y tests (118 pruebas).
+- Parser con sinónimos, abreviaturas y cláusula sin monto; adversarios al 100%.
+- `npm run verify` ejecuta typecheck, lint y tests (122 pruebas).
 
 **No existe todavía:**
 
@@ -345,7 +346,6 @@ npm run verify       # las tres anteriores, en orden
 - **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en el servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
-- **Parser (F3):** agregar sinónimos (“repuestos”), abreviaturas (“rep.”) y el caso de cláusula sin monto después de un separador. Ver `docs/DECISION_PARSER.md` §6.
 - **EAS:** no hay proyecto ni perfil de build configurado.
 - **Voz:** falta elegir librería y confirmar que requiere development build.
 - **Datos de prueba:** se van a generar sintéticos; no se usan datos reales.
@@ -365,6 +365,14 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F3, sesión 3: cierre
+
+- Parser: “repuestos” como sinónimo de reparación; abreviaturas “rep.”, “repa”, “repar” y “mant.” normalizadas.
+- Una cláusula sin monto después de un separador ahora crea un gasto aparte con monto nulo.
+- Re-medición: adversarios **27/27** en estructura, categorías y montos; reserva sigue en 100%.
+- Pruebas: **122**.
+- **F3 completada.** Próxima fase: **F4 — días, categorías y flujo de revisión**.
 
 ### 2026-11-26 — F3, sesión 2: edición, anulación e historial
 
