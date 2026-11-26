@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-11-26
-> **Fase actual:** F4 — Días, categorías y revisión (en curso)
+> **Fase actual:** F4 completada — próxima: F5 (informes PDF + Excel)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -192,8 +192,8 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | **F1** | Spike del parser con datos de prueba | **Completada** |
 | F2 | Captura offline (chat + persistencia) | **Completada** |
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
-| F4 | Días, categorías y flujo de revisión | **En curso** (sesión 2 de 3) |
-| F5 | Informes PDF + exportación Excel | Pendiente |
+| F4 | Días, categorías y flujo de revisión | **Completada** |
+| F5 | Informes PDF + exportación Excel | Próxima |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Pendiente |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
 | F7 | Voz | Pendiente |
@@ -278,8 +278,8 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 
 - [x] **Sesión 1.** Resúmenes por día, gastos por fecha, revisión individual y del día, y CRUD de categorías.
 - [x] **Sesión 2.** Pantalla Días con totales y badges; detalle del día con filtros, revisión y edición.
+- [x] **Sesión 3.** Categorías en Ajustes: crear, renombrar y eliminar con reasignación a “Otros”.
 - [x] 14 pruebas nuevas (136 en total).
-- [ ] **Sesión 3.** Categorías en Ajustes, filtros de revisión y cierre.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -321,6 +321,7 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Parser con sinónimos, abreviaturas y cláusula sin monto; adversarios al 100%.
 - Resúmenes por día, revisión de gastos y CRUD de categorías.
 - Pantalla Días con totales, badges y detalle por fecha con filtros y edición.
+- Ajustes con gestión de categorías: crear, renombrar y eliminar.
 - `npm run verify` ejecuta typecheck, lint y tests (136 pruebas).
 
 **No existe todavía:**
@@ -374,6 +375,14 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F4, sesión 3: cierre
+
+- Ajustes real: lista de categorías, crear, renombrar y eliminar.
+- Eliminar una categoría avisa que sus gastos pasan a “Otros” con etiqueta; “Otros” queda protegida.
+- Validación de nombres vacíos y repetidos sin distinguir mayúsculas.
+- Información de la app con versión y moneda.
+- **F4 completada.** Próxima fase: **F5 — informes PDF + exportación Excel**.
 
 ### 2026-11-26 — F4, sesión 2: pantalla Días y detalle
 

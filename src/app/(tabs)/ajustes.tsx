@@ -1,71 +1,505 @@
-import { StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PhaseCard } from '@/components/phase-card';
-import { Screen } from '@/components/screen';
 import { APP_NAME, MONEDA } from '@/config';
-import { colors, fontSize, radius, spacing } from '@/theme/tokens';
+import type { Categoria } from '@/domain/types';
+import {
+  crearCategoria,
+  eliminarCategoria,
+  renombrarCategoria,
+} from '@/services/categorias';
+import { cargarCategorias } from '@/services/gastos';
+import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
 
-export default function AjustesScreen() {
+function FilaInfo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
-    <Screen title="Ajustes" subtitle="Configuración de la app.">
-      <PhaseCard
-        fase="FASE F4"
-        titulo="Categorías y catálogos"
-        descripcion="Las categorías las crea el usuario. Siempre existe “Otros” como respaldo, para que ningún gasto quede sin lugar."
-        puntos={[
-          'Crear, renombrar y ordenar categorías.',
-          'Borrar una categoría reasigna sus gastos a “Otros”.',
-          'Reglas aprendidas a partir de las correcciones.',
-        ]}
-      />
-
-      <View style={styles.info}>
-        <Text style={styles.infoTitle}>Información</Text>
-        <Row label="Aplicación" value={APP_NAME} />
-        <Row label="Moneda" value={MONEDA} />
-        <Row label="Versión" value="0.1.0" />
-        <Row label="Estado" value="Fase F0 · Fundaciones" />
-      </View>
-    </Screen>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+    <View style={styles.filaInfo}>
+      <Text style={styles.etiquetaInfo}>{etiqueta}</Text>
+      <Text style={styles.valorInfo}>{valor}</Text>
     </View>
   );
 }
 
+export default function AjustesScreen() {
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [nueva, setNueva] = useState('');
+  const [editando, setEditando] = useState<Categoria | null>(null);
+  const [nombreEditado, setNombreEditado] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const recargar = useCallback(async () => {
+    const lista = await cargarCategorias();
+    setCategorias(lista);
+    setError(null);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      let activo = true;
+
+      (async () => {
+        try {
+          const lista = await cargarCategorias();
+          if (!activo) return;
+          setCategorias(lista);
+          setError(null);
+        } catch {
+          if (activo) setError('No se pudieron cargar las categorías.');
+        } finally {
+          if (activo) setCargando(false);
+        }
+      })();
+
+      return () => {
+        activo = false;
+      };
+    }, []),
+  );
+
+  const existeNombre = (nombre: string, exceptoId?: string): boolean =>
+    categorias.some(
+      (categoria) =>
+        categoria.id !== exceptoId &&
+        categoria.nombre.toLowerCase() === nombre.toLowerCase(),
+    );
+
+  const crear = async () => {
+    const nombre = nueva.trim();
+    if (!nombre) return;
+    if (existeNombre(nombre)) {
+      setError('Ya existe una categoría con ese nombre.');
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      await crearCategoria(nombre);
+      setNueva('');
+      await recargar();
+    } catch {
+      setError('No se pudo crear la categoría.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const abrirRenombrar = (categoria: Categoria) => {
+    setEditando(categoria);
+    setNombreEditado(categoria.nombre);
+    setError(null);
+  };
+
+  const guardarNombre = async () => {
+    if (!editando) return;
+    const nombre = nombreEditado.trim();
+    if (!nombre) {
+      setError('El nombre no puede estar vacío.');
+      return;
+    }
+    if (existeNombre(nombre, editando.id)) {
+      setError('Ya existe una categoría con ese nombre.');
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      await renombrarCategoria(editando.id, nombre);
+      setEditando(null);
+      await recargar();
+    } catch {
+      setError('No se pudo renombrar la categoría.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const confirmarEliminar = (categoria: Categoria) => {
+    if (categoria.esRespaldo) return;
+
+    Alert.alert(
+      'Eliminar categoría',
+      `Los gastos de “${categoria.nombre}” pasarán a “Otros” y conservarán una etiqueta. No se borra ningún gasto.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setGuardando(true);
+              try {
+                await eliminarCategoria(categoria.id);
+                await recargar();
+              } catch {
+                setError('No se pudo eliminar la categoría.');
+              } finally {
+                setGuardando(false);
+              }
+            })();
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={styles.contenido}
+        keyboardShouldPersistTaps="handled">
+        <Text style={styles.titulo}>Ajustes</Text>
+        <Text style={styles.subtitulo}>Categorías y configuración.</Text>
+
+        {error ? (
+          <View style={styles.error}>
+            <Text style={styles.errorTexto}>{error}</Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.seccion}>Categorías</Text>
+
+        {cargando ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <>
+            <View style={styles.tarjeta}>
+              {categorias.map((categoria, indice) => (
+                <View
+                  key={categoria.id}
+                  style={[
+                    styles.filaCategoria,
+                    indice < categorias.length - 1 && styles.separador,
+                  ]}>
+                  <View style={styles.datosCategoria}>
+                    <Text style={styles.nombreCategoria}>
+                      {categoria.nombre}
+                    </Text>
+                    {categoria.esRespaldo ? (
+                      <Text style={styles.badgeRespaldo}>Respaldo</Text>
+                    ) : null}
+                  </View>
+
+                  {!categoria.esRespaldo ? (
+                    <View style={styles.accionesCategoria}>
+                      <Pressable
+                        onPress={() => abrirRenombrar(categoria)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Renombrar ${categoria.nombre}`}
+                        style={styles.iconoBoton}>
+                        <Ionicons
+                          name="pencil"
+                          size={18}
+                          color={colors.primary}
+                        />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => confirmarEliminar(categoria)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Eliminar ${categoria.nombre}`}
+                        style={styles.iconoBoton}>
+                        <Ionicons
+                          name="trash-outline"
+                          size={18}
+                          color={colors.danger}
+                        />
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.agregar}>
+              <TextInput
+                value={nueva}
+                onChangeText={setNueva}
+                placeholder="Nueva categoría"
+                placeholderTextColor={colors.textMuted}
+                style={styles.entrada}
+                maxLength={40}
+                editable={!guardando}
+                onSubmitEditing={crear}
+              />
+              <Pressable
+                onPress={crear}
+                disabled={!nueva.trim() || guardando}
+                accessibilityRole="button"
+                accessibilityLabel="Agregar categoría"
+                style={[
+                  styles.botonAgregar,
+                  (!nueva.trim() || guardando) && styles.botonInactivo,
+                ]}>
+                {guardando ? (
+                  <ActivityIndicator color={colors.onPrimary} />
+                ) : (
+                  <Ionicons name="add" size={22} color={colors.onPrimary} />
+                )}
+              </Pressable>
+            </View>
+
+            <Text style={styles.ayuda}>
+              Al eliminar una categoría sus gastos pasan a “Otros”. La
+              categoría “Otros” no se puede borrar.
+            </Text>
+          </>
+        )}
+
+        <Text style={styles.seccion}>Información</Text>
+        <View style={styles.tarjeta}>
+          <FilaInfo etiqueta="Aplicación" valor={APP_NAME} />
+          <FilaInfo etiqueta="Moneda" valor={MONEDA} />
+          <FilaInfo
+            etiqueta="Versión"
+            valor={Constants.expoConfig?.version ?? '0.1.0'}
+          />
+        </View>
+      </ScrollView>
+
+      <Modal
+        visible={editando !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditando(null)}>
+        <KeyboardAvoidingView style={styles.modalFondo} behavior="padding">
+          <Pressable
+            style={styles.velo}
+            onPress={() => setEditando(null)}
+          />
+          <View style={styles.modal}>
+            <Text style={styles.modalTitulo}>Renombrar categoría</Text>
+            <TextInput
+              value={nombreEditado}
+              onChangeText={setNombreEditado}
+              style={styles.entrada}
+              maxLength={40}
+              autoFocus
+              editable={!guardando}
+            />
+            <View style={styles.modalAcciones}>
+              <Pressable
+                onPress={() => setEditando(null)}
+                style={[styles.botonModal, styles.botonCancelar]}>
+                <Text style={styles.botonCancelarTexto}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                onPress={guardarNombre}
+                disabled={guardando}
+                style={[styles.botonModal, styles.botonGuardar]}>
+                {guardando ? (
+                  <ActivityIndicator color={colors.onPrimary} />
+                ) : (
+                  <Text style={styles.botonGuardarTexto}>Guardar</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
-  info: {
+  safe: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  contenido: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: spacing.sm,
+  },
+  titulo: {
+    color: colors.text,
+    fontSize: fontSize.title,
+    fontWeight: '700',
+  },
+  subtitulo: {
+    color: colors.textMuted,
+    fontSize: 13,
+    marginBottom: spacing.sm,
+  },
+  seccion: {
+    marginTop: spacing.lg,
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  tarjeta: {
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+  },
+  filaCategoria: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  separador: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  datosCategoria: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  nombreCategoria: {
+    color: colors.text,
+    fontSize: fontSize.body,
+  },
+  badgeRespaldo: {
+    color: colors.textMuted,
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    backgroundColor: '#EEF1F4',
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 1,
+    overflow: 'hidden',
+  },
+  accionesCategoria: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  iconoBoton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  agregar: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  entrada: {
+    flex: 1,
+    minHeight: touchTarget,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  infoTitle: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
     color: colors.text,
-    fontSize: fontSize.subtitle,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
+    fontSize: fontSize.body,
   },
-  row: {
+  botonAgregar: {
+    width: touchTarget,
+    height: touchTarget,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botonInactivo: {
+    opacity: 0.4,
+  },
+  ayuda: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  filaInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: spacing.lg,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  label: {
+  etiquetaInfo: {
     color: colors.textMuted,
     fontSize: fontSize.body,
   },
-  value: {
+  valorInfo: {
     color: colors.text,
     fontSize: fontSize.body,
     fontWeight: '600',
+  },
+  error: {
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: '#FDE8E8',
+  },
+  errorTexto: {
+    color: colors.danger,
+    fontSize: 13,
+  },
+  modalFondo: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  velo: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  modal: {
+    backgroundColor: colors.background,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  modalTitulo: {
+    color: colors.text,
+    fontSize: fontSize.subtitle,
+    fontWeight: '700',
+  },
+  modalAcciones: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  botonModal: {
+    flex: 1,
+    minHeight: touchTarget,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botonCancelar: {
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  botonCancelarTexto: {
+    color: colors.text,
+    fontSize: fontSize.body,
+    fontWeight: '600',
+  },
+  botonGuardar: {
+    backgroundColor: colors.primary,
+  },
+  botonGuardarTexto: {
+    color: colors.onPrimary,
+    fontSize: fontSize.body,
+    fontWeight: '700',
   },
 });
