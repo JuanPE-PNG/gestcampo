@@ -114,6 +114,36 @@ function aParametro(valor: unknown): Parametro {
   return String(valor);
 }
 
+type DatosHistorial = {
+  id: string;
+  gastoId: string;
+  campo: string;
+  anterior: string | null;
+  nuevo: string | null;
+  motivo: string;
+  creadoEn: string;
+};
+
+async function insertarHistorial(
+  db: BaseDatos,
+  datos: DatosHistorial,
+): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO gastos_historial (
+       id, gasto_id, campo, valor_anterior, valor_nuevo, motivo, creado_en
+     ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      datos.id,
+      datos.gastoId,
+      datos.campo,
+      datos.anterior,
+      datos.nuevo,
+      datos.motivo,
+      datos.creadoEn,
+    ],
+  );
+}
+
 export async function insertarGasto(
   db: BaseDatos,
   gasto: Gasto,
@@ -236,20 +266,15 @@ export async function actualizarGasto(
 
   await enTransaccion(db, async () => {
     for (const campo of campos) {
-      await db.runAsync(
-        `INSERT INTO gastos_historial (
-           id, gasto_id, campo, valor_anterior, valor_nuevo, motivo, creado_en
-         ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          generar.id(),
-          gastoId,
-          COLUMNAS[campo],
-          aTexto(actual[campo]),
-          aTexto(cambios[campo]),
-          motivo,
-          ahora,
-        ],
-      );
+      await insertarHistorial(db, {
+        id: generar.id(),
+        gastoId,
+        campo: COLUMNAS[campo],
+        anterior: aTexto(actual[campo]),
+        nuevo: aTexto(cambios[campo]),
+        motivo,
+        creadoEn: ahora,
+      });
     }
 
     await db.runAsync(
@@ -274,20 +299,15 @@ export async function anularGasto(
   const ahora = generar.ahora();
 
   await enTransaccion(db, async () => {
-    await db.runAsync(
-      `INSERT INTO gastos_historial (
-         id, gasto_id, campo, valor_anterior, valor_nuevo, motivo, creado_en
-       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        generar.id(),
-        gastoId,
-        'estado_ciclo',
-        actual.estadoCiclo,
-        'anulado',
-        motivo,
-        ahora,
-      ],
-    );
+    await insertarHistorial(db, {
+      id: generar.id(),
+      gastoId,
+      campo: 'estado_ciclo',
+      anterior: actual.estadoCiclo,
+      nuevo: 'anulado',
+      motivo,
+      creadoEn: ahora,
+    });
 
     await db.runAsync(
       `UPDATE gastos
@@ -328,4 +348,94 @@ export async function contarGastos(db: BaseDatos): Promise<number> {
     'SELECT COUNT(*) AS total FROM gastos',
   );
   return fila?.total ?? 0;
+}
+
+export async function listarGastosPorFecha(
+  db: BaseDatos,
+  fecha: string,
+): Promise<Gasto[]> {
+  const filas = await db.getAllAsync<FilaGasto>(
+    `SELECT *
+     FROM gastos
+     WHERE fecha = ?
+     ORDER BY creado_en ASC, rowid ASC`,
+    [fecha],
+  );
+  return filas.map(aGasto);
+}
+
+/** Marca un gasto como revisado. Si ya lo está o está anulado, no hace nada. */
+export async function marcarRevisado(
+  db: BaseDatos,
+  gastoId: string,
+  generar: GeneradorGasto,
+): Promise<Gasto | null> {
+  const actual = await obtenerGasto(db, gastoId);
+  if (!actual) return null;
+  if (actual.estadoCiclo !== 'propuesto') return actual;
+
+  const ahora = generar.ahora();
+
+  await enTransaccion(db, async () => {
+    await insertarHistorial(db, {
+      id: generar.id(),
+      gastoId,
+      campo: 'estado_ciclo',
+      anterior: 'propuesto',
+      nuevo: 'revisado',
+      motivo: 'revisión',
+      creadoEn: ahora,
+    });
+
+    await db.runAsync(
+      `UPDATE gastos
+       SET estado_ciclo = 'revisado', actualizado_en = ?, version = version + 1
+       WHERE id = ?`,
+      [ahora, gastoId],
+    );
+  });
+
+  return obtenerGasto(db, gastoId);
+}
+
+/** Marca como revisados todos los gastos pendientes de un día. */
+export async function marcarFechaRevisada(
+  db: BaseDatos,
+  fecha: string,
+  generar: GeneradorGasto,
+): Promise<number> {
+  const filas = await db.getAllAsync<FilaGasto>(
+    `SELECT *
+     FROM gastos
+     WHERE fecha = ? AND estado_ciclo = 'propuesto'
+     ORDER BY creado_en ASC, rowid ASC`,
+    [fecha],
+  );
+
+  if (filas.length === 0) return 0;
+
+  const ahora = generar.ahora();
+
+  await enTransaccion(db, async () => {
+    for (const fila of filas) {
+      await insertarHistorial(db, {
+        id: generar.id(),
+        gastoId: fila.id,
+        campo: 'estado_ciclo',
+        anterior: 'propuesto',
+        nuevo: 'revisado',
+        motivo: 'revisión del día',
+        creadoEn: ahora,
+      });
+
+      await db.runAsync(
+        `UPDATE gastos
+         SET estado_ciclo = 'revisado', actualizado_en = ?, version = version + 1
+         WHERE id = ?`,
+        [ahora, fila.id],
+      );
+    }
+  });
+
+  return filas.length;
 }
