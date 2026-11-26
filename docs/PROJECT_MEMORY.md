@@ -279,7 +279,8 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 1.** Resúmenes por día, gastos por fecha, revisión individual y del día, y CRUD de categorías.
 - [x] **Sesión 2.** Pantalla Días con totales y badges; detalle del día con filtros, revisión y edición.
 - [x] **Sesión 3.** Categorías en Ajustes: crear, renombrar y eliminar con reasignación a “Otros”.
-- [x] 14 pruebas nuevas (136 en total).
+- [x] **Cierre.** El parser sugiere también las categorías creadas por el usuario, por nombre.
+- [x] 18 pruebas nuevas (140 en total).
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -322,7 +323,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Resúmenes por día, revisión de gastos y CRUD de categorías.
 - Pantalla Días con totales, badges y detalle por fecha con filtros y edición.
 - Ajustes con gestión de categorías: crear, renombrar y eliminar.
-- `npm run verify` ejecuta typecheck, lint y tests (136 pruebas).
+- El parser sugiere las categorías creadas por el usuario cuando su nombre aparece en el concepto.
+- `npm run verify` ejecuta typecheck, lint y tests (140 pruebas).
 
 **No existe todavía:**
 
@@ -375,6 +377,14 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F4, cierre: categorías dinámicas
+
+- El parser recibe las categorías reales de la base y, si el nombre de una categoría del usuario aparece en el concepto, la sugiere.
+- Las reglas fijas se saltan si su categoría ya no existe.
+- El respaldo usa la categoría marcada como “Otros”.
+- Pruebas: **140** (4 nuevas).
+- F4 queda cerrada con el flujo completo: crear categoría → el parser la sugiere → editar/revisar en el día.
 
 ### 2026-11-26 — F4, sesión 3: cierre
 

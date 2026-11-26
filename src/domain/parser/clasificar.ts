@@ -12,6 +12,8 @@
  * - La confianza es alta cuando hay coincidencia y baja cuando es el respaldo.
  */
 
+import type { Categoria } from '@/domain/types';
+
 import type { CategoriaPruebaId } from './categorias-prueba';
 import { CATEGORIA_OTROS } from './categorias-prueba';
 
@@ -84,14 +86,24 @@ const EQUIVALENCIAS: Record<string, string> = {
 };
 
 export type SugerenciaCategoria = {
-  categoriaId: CategoriaPruebaId;
+  categoriaId: string;
   /** Solo para "otros": nombre exacto del gasto. */
   etiqueta: string | null;
   confianza: number;
 };
 
-export function clasificarConcepto(concepto: string): SugerenciaCategoria {
-  const normalizado = concepto.trim();
+function sinTilde(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+export function clasificarConcepto(
+  concepto: string,
+  categorias?: Categoria[],
+): SugerenciaCategoria {
+  const normalizado = sinTilde(concepto.trim());
   const palabras = new Set(
     normalizado
       .split(/\s+/)
@@ -99,15 +111,40 @@ export function clasificarConcepto(concepto: string): SugerenciaCategoria {
       .map((palabra) => EQUIVALENCIAS[palabra] ?? palabra),
   );
 
+  // Primero, las categorías creadas por el usuario: si el nombre de la
+  // categoría aparece en el concepto, esa intención manda.
+  if (categorias) {
+    for (const categoria of categorias) {
+      if (categoria.esRespaldo) continue;
+      const palabrasNombre = sinTilde(categoria.nombre)
+        .split(/\s+/)
+        .filter((palabra) => palabra.length > 2);
+
+      if (palabrasNombre.some((palabra) => palabras.has(palabra))) {
+        return {
+          categoriaId: categoria.id,
+          etiqueta: null,
+          confianza: 0.85,
+        };
+      }
+    }
+  }
+
   for (const regla of REGLAS) {
+    if (categorias && !categorias.some((c) => c.id === regla.categoria)) {
+      continue;
+    }
+
     const coincide = regla.palabras.some((palabra) => palabras.has(palabra));
     if (coincide) {
       return { categoriaId: regla.categoria, etiqueta: null, confianza: 0.95 };
     }
   }
 
+  const respaldo = categorias?.find((categoria) => categoria.esRespaldo);
+
   return {
-    categoriaId: CATEGORIA_OTROS,
+    categoriaId: respaldo?.id ?? CATEGORIA_OTROS,
     etiqueta: normalizado || null,
     confianza: 0.6,
   };

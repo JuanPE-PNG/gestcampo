@@ -1,7 +1,34 @@
 import { parsearMensaje } from './parser';
+import type { Categoria } from '@/domain/types';
 
-function unico(texto: string) {
-  const resultado = parsearMensaje(texto);
+const categoriasBase: Categoria[] = [
+  { id: 'insumos', nombre: 'Insumos', orden: 1, esRespaldo: false, creadoEn: '' },
+  {
+    id: 'reparacion-maquinaria',
+    nombre: 'Reparación de maquinaria',
+    orden: 2,
+    esRespaldo: false,
+    creadoEn: '',
+  },
+  {
+    id: 'reparacion-instrumental',
+    nombre: 'Reparación de instrumental',
+    orden: 3,
+    esRespaldo: false,
+    creadoEn: '',
+  },
+  {
+    id: 'insumos-plantacion',
+    nombre: 'Insumos de plantación',
+    orden: 4,
+    esRespaldo: false,
+    creadoEn: '',
+  },
+  { id: 'otros', nombre: 'Otros', orden: 5, esRespaldo: true, creadoEn: '' },
+];
+
+function unico(texto: string, opciones?: { categorias?: Categoria[] }) {
+  const resultado = parsearMensaje(texto, opciones);
   expect(resultado.items).toHaveLength(1);
   return { resultado, item: resultado.items[0] };
 }
@@ -109,5 +136,23 @@ describe('parsearMensaje', () => {
     expect(resultado.items[1].montoMenor).toBeNull();
     expect(resultado.items[1].concepto).toContain('filtro');
     expect(resultado.requiereRevision).toBe(true);
+  });
+
+  it('sugiere una categoría creada por el usuario', () => {
+    const { item } = unico('mercado 80.000', {
+      categorias: [
+        ...categoriasBase,
+        {
+          id: 'mercado',
+          nombre: 'Mercado',
+          orden: 6,
+          esRespaldo: false,
+          creadoEn: '',
+        },
+      ],
+    });
+
+    expect(item.categoriaId).toBe('mercado');
+    expect(item.etiqueta).toBeNull();
   });
 });

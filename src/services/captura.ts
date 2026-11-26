@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 
+import { listarCategorias } from '@/data/categorias-repositorio';
 import { getDb } from '@/data/db-expo';
 import { obtenerDeviceId } from '@/data/dispositivo';
 import { insertarGastos } from '@/data/gastos-repositorio';
@@ -38,7 +39,8 @@ export async function enviarMensaje(texto: string): Promise<ResultadoCaptura> {
   await insertarMensaje(db, mensaje);
 
   try {
-    const resultado = parsearMensaje(mensaje.texto);
+    const categorias = await listarCategorias(db);
+    const resultado = parsearMensaje(mensaje.texto, { categorias });
     const gastos = gastosDesdeParseo(mensaje, resultado, {
       id: () => Crypto.randomUUID(),
       ahora: () => new Date().toISOString(),
