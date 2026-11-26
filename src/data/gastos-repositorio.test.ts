@@ -7,8 +7,11 @@ import {
   contarGastos,
   insertarGasto,
   insertarGastos,
+  listarGastosPorFecha,
   listarGastosPorMensaje,
   listarHistorial,
+  marcarFechaRevisada,
+  marcarRevisado,
 } from './gastos-repositorio';
 import { insertarMensaje } from './mensajes-repositorio';
 import { migrar } from './migraciones';
@@ -224,5 +227,55 @@ describe('repositorio de gastos', () => {
     await anularGasto(db, 'g1', 'segunda', generador());
 
     expect(await listarHistorial(db, 'g1')).toHaveLength(1);
+  });
+
+  it('lista los gastos de una fecha', async () => {
+    const db = await baseConMensaje();
+    await insertarGastos(db, [
+      crearGasto({ id: 'g1', fecha: '2026-01-10' }),
+      crearGasto({ id: 'g2', fecha: '2026-01-11' }),
+    ]);
+
+    const gastos = await listarGastosPorFecha(db, '2026-01-11');
+    expect(gastos.map((gasto) => gasto.id)).toEqual(['g2']);
+  });
+
+  it('marca un gasto como revisado y lo registra', async () => {
+    const db = await baseConMensaje();
+    await insertarGasto(db, crearGasto());
+
+    const revisado = await marcarRevisado(db, 'g1', generador());
+
+    expect(revisado?.estadoCiclo).toBe('revisado');
+    expect(revisado?.version).toBe(2);
+    expect(await listarHistorial(db, 'g1')).toHaveLength(1);
+  });
+
+  it('no vuelve a marcar un gasto anulado', async () => {
+    const db = await baseConMensaje();
+    await insertarGasto(db, crearGasto({ estadoCiclo: 'anulado' }));
+
+    const igual = await marcarRevisado(db, 'g1', generador());
+
+    expect(igual?.estadoCiclo).toBe('anulado');
+    expect(await listarHistorial(db, 'g1')).toHaveLength(0);
+  });
+
+  it('marca todos los pendientes de un día', async () => {
+    const db = await baseConMensaje();
+    await insertarGastos(db, [
+      crearGasto({ id: 'g1', fecha: '2026-01-10' }),
+      crearGasto({ id: 'g2', fecha: '2026-01-10', estadoCiclo: 'revisado' }),
+      crearGasto({ id: 'g3', fecha: '2026-01-10', estadoCiclo: 'anulado' }),
+    ]);
+
+    expect(await marcarFechaRevisada(db, '2026-01-10', generador())).toBe(1);
+
+    const gastos = await listarGastosPorFecha(db, '2026-01-10');
+    expect(gastos.map((gasto) => gasto.estadoCiclo)).toEqual([
+      'revisado',
+      'revisado',
+      'anulado',
+    ]);
   });
 });

@@ -85,8 +85,10 @@ export interface DiaResumen {
   fecha: FechaLocal;
   totalMenor: number;
   cantidadGastos: number;
+  cantidadAnulados: number;
   cantidadSinCategoria: number;
   cantidadSinRevisar: number;
+  cantidadSinMonto: number;
 }
 
 export interface HistorialGasto {

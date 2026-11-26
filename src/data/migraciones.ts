@@ -135,6 +135,13 @@ const MIGRACIONES: Migracion[] = [
       WHERE creado_en IS NULL;
     `);
   },
+
+  async (db) => {
+    await db.execAsync(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_categorias_nombre
+        ON categorias (nombre COLLATE NOCASE);
+    `);
+  },
 ];
 
 export const VERSION_ESQUEMA = MIGRACIONES.length;

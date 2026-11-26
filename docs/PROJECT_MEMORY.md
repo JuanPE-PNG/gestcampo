@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-11-26
-> **Fase actual:** F3 completada — próxima: F4 (días y categorías)
+> **Fase actual:** F4 — Días, categorías y revisión (en curso)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -192,7 +192,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | **F1** | Spike del parser con datos de prueba | **Completada** |
 | F2 | Captura offline (chat + persistencia) | **Completada** |
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
-| F4 | Días, categorías y flujo de revisión | Próxima |
+| F4 | Días, categorías y flujo de revisión | **En curso** (sesión 1 de 3) |
 | F5 | Informes PDF + exportación Excel | Pendiente |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Pendiente |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
@@ -273,6 +273,13 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 2.** Gastos visibles bajo cada mensaje, editor, anulación con motivo e historial.
 - [x] **Sesión 3.** Sinónimos, abreviaturas y cláusula sin monto; cierre de F3.
 - [x] 23 pruebas nuevas (122 en total).
+
+### F4 en detalle
+
+- [x] **Sesión 1.** Resúmenes por día, gastos por fecha, revisión individual y del día, y CRUD de categorías.
+- [x] 10 pruebas nuevas (132 en total).
+- [ ] **Sesión 2.** Pantalla Días y detalle del día con edición.
+- [ ] **Sesión 3.** Categorías en Ajustes, filtros de revisión y cierre.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -312,7 +319,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Gastos estructurados: el parser convierte cada mensaje en gastos persistidos, con categoría, etiqueta, equipo y confianza.
 - Edición y anulación de gastos con historial de cada cambio y selector de categoría.
 - Parser con sinónimos, abreviaturas y cláusula sin monto; adversarios al 100%.
-- `npm run verify` ejecuta typecheck, lint y tests (122 pruebas).
+- Resúmenes por día, revisión de gastos y CRUD de categorías (sin pantalla todavía).
+- `npm run verify` ejecuta typecheck, lint y tests (132 pruebas).
 
 **No existe todavía:**
 
@@ -365,6 +373,16 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F4, sesión 1: datos de días y categorías
+
+- Resumen por día: total sin anulados, cantidad, pendientes, sin monto y sin categoría.
+- Gastos por fecha y revisión individual o de todo el día, con historial.
+- CRUD de categorías: crear, renombrar y eliminar; al eliminar, los gastos pasan a “Otros” con etiqueta.
+- “Otros” protegida; nombres únicos sin distinguir mayúsculas.
+- Migración v4 con índice único de nombres.
+- Pruebas: **132** (10 nuevas).
+- Próximo paso: sesión 2 — pantalla Días y detalle del día.
 
 ### 2026-11-26 — F3, sesión 3: cierre
 
