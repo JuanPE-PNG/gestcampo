@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
-> **Última actualización:** 2026-11-20
-> **Fase actual:** F1 completada — próxima: F2 (captura offline)
+> **Última actualización:** 2026-11-26
+> **Fase actual:** F2 — Captura offline (implementada, falta prueba en dispositivo)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -190,7 +190,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 |---|---|---|
 | **F0** | Fundaciones: repo, Expo, estructura, tema, documentación, pruebas | Completada (queda build de desarrollo) |
 | **F1** | Spike del parser con datos de prueba | **Completada** |
-| F2 | Captura offline (chat + persistencia) | Próxima |
+| F2 | Captura offline (chat + persistencia) | **Implementada** (falta prueba en teléfono) |
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | Pendiente |
 | F4 | Días, categorías y flujo de revisión | Pendiente |
 | F5 | Informes PDF + exportación Excel | Pendiente |
@@ -238,6 +238,15 @@ Resultados del cierre (detalle en `docs/DECISION_PARSER.md`):
 | **Total (197)** | **98.5%** | **99.2%** | **100%** |
 
 Decisión: **parser por reglas, local, sin IA externa**. Los tres fallos adversarios (sinónimos, abreviatura “rep.” y cláusula sin monto) pasan a F3.
+
+### F2 en detalle
+
+- [x] SQLite local (`expo-sqlite`) con migraciones por `PRAGMA user_version`.
+- [x] Tabla `mensajes` con triggers que impiden editar y borrar.
+- [x] `device_id` generado una vez y persistido.
+- [x] Chat funcional: burbujas, hora local, envío, estado vacío, error y reintento.
+- [x] 9 pruebas de datos con SQLite real en memoria (`better-sqlite3`).
+- [ ] Prueba manual en el teléfono: modo avión, 20 mensajes, matar la app y reabrir.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -273,13 +282,13 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Motor del parser: segmentación, concepto, cantidad/unidad, equipo y total por precio unitario (100% en desarrollo).
 - Clasificación por categorías con regla de **Otros + etiqueta** y confianza por campo.
 - Evaluación final de F1 con reserva y adversarios, y decisión documentada en `docs/DECISION_PARSER.md`.
-- `npm run verify` ejecuta typecheck, lint y tests (90 pruebas).
+- Chat offline funcional: guarda mensajes en SQLite al instante, con triggers de inmutabilidad.
+- `npm run verify` ejecuta typecheck, lint y tests (99 pruebas).
 
 **No existe todavía:**
 
-- Base de datos local ni migraciones.
-- Persistencia de mensajes.
-- Categorías reales (las del spike son fijas).
+- Integración del parser con la pantalla (F3).
+- Categorías reales en base de datos (las del spike son fijas).
 - Informes, PDF y Excel.
 - Sincronización, cuenta y respaldo.
 - Voz.
@@ -309,6 +318,7 @@ npm run verify       # las tres anteriores, en orden
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **Parser (F3):** agregar sinónimos (“repuestos”), abreviaturas (“rep.”) y el caso de cláusula sin monto después de un separador. Ver `docs/DECISION_PARSER.md` §6.
+- **F2:** falta la prueba manual en el teléfono (modo avión, matar la app y reabrir). El resto está implementado y probado.
 - **EAS:** no hay proyecto ni perfil de build configurado.
 - **Voz:** falta elegir librería y confirmar que requiere development build.
 - **Datos de prueba:** se van a generar sintéticos; no se usan datos reales.
@@ -328,6 +338,17 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-26 — F2: captura offline
+
+- SQLite local con `expo-sqlite` y migraciones por `PRAGMA user_version`.
+- Tabla `mensajes` con triggers que impiden `UPDATE` y `DELETE`: la inmutabilidad queda en la base, no solo en el código.
+- `device_id` generado una vez y guardado en `meta`.
+- Chat funcional con burbujas, hora local, envío, estado vacío y reintento ante error.
+- Pruebas de datos con SQLite real en memoria (`better-sqlite3`): migraciones, triggers, orden, tildes y duplicados.
+- Pruebas del proyecto: **99**.
+- Pendiente: prueba manual en el teléfono (modo avión, 20 mensajes, matar la app y reabrir).
+- Próxima fase: **F3 — gastos estructurados** (integrar el parser y permitir edición).
 
 ### 2026-11-20 — F1, sesión 6: evaluación final y cierre
 
