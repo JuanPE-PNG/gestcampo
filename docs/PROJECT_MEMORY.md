@@ -14,7 +14,7 @@ Este archivo es la fuente de contexto entre sesiones. Si estás leyendo esto en 
 2. Leé también `docs/WORKFLOW.md`: el flujo de trabajo y las pruebas son obligatorios. Si el trabajo toca F6, leé `docs/CUENTAS_Y_BACKUPS.md`; si toca el parser, `docs/DECISION_PARSER.md`.
 3. Verificá el estado real con `git log --oneline -10` y `npm run verify`.
 4. **No implementes nada fuera del alcance congelado (§3)** sin que el dueño lo pida.
-5. Al terminar la sesión: actualizá §7 (roadmap), §8 (estado), §9 (deudas) y §13 (bitácora), y hacé commit.
+5. Al terminar la sesión: actualizá §7 (roadmap), §8 (estado), §9 (deudas) y §12 (bitácora), y hacé commit.
 
 **Idioma:** documentación y nombres de dominio en español. Las APIs de librerías, en inglés.
 
@@ -390,7 +390,7 @@ npm run verify       # las tres anteriores, en orden
 
 ---
 
-## 12. Backlog posterior a la v1
+## 11. Backlog posterior a la v1
 
 Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual:
 
@@ -405,7 +405,7 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 
 ---
 
-## 13. Bitácora
+## 12. Bitácora
 
 ### 2026-11-28 — PDF/Excel verificados y plantillas al backlog
 
