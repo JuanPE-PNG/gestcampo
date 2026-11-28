@@ -14,7 +14,7 @@ Este archivo es la fuente de contexto entre sesiones. Si estás leyendo esto en 
 2. Leé también `docs/WORKFLOW.md`: el flujo de trabajo y las pruebas son obligatorios. Si el trabajo toca F6, leé `docs/CUENTAS_Y_BACKUPS.md`; si toca el parser, `docs/DECISION_PARSER.md`.
 3. Verificá el estado real con `git log --oneline -10` y `npm run verify`.
 4. **No implementes nada fuera del alcance congelado (§3)** sin que el dueño lo pida.
-5. Al terminar la sesión: actualizá §7 (roadmap), §8 (estado), §9 (deudas) y §11 (bitácora), y hacé commit.
+5. Al terminar la sesión: actualizá §7 (roadmap), §8 (estado), §9 (deudas) y §13 (bitácora), y hacé commit.
 
 **Idioma:** documentación y nombres de dominio en español. Las APIs de librerías, en inglés.
 
@@ -75,6 +75,7 @@ El producto se vende por **suscripción anual** a varios clientes. Cada cliente 
 - Bot de WhatsApp.
 - Integraciones contables.
 - Gráficos avanzados.
+- Plantillas de informe personalizadas (logo, encabezado, colores, campos): queda en el backlog posterior a la v1.
 
 ---
 
@@ -389,7 +390,29 @@ npm run verify       # las tres anteriores, en orden
 
 ---
 
-## 11. Bitácora
+## 12. Backlog posterior a la v1
+
+Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual:
+
+- **Plantillas de informe personalizables.** Mantener la plantilla actual como opción por defecto y permitir otra con logo, encabezado, colores, campos visibles y pie.
+  - El modelo `Informe` es el contrato: no cambia.
+  - `generarHtmlInforme` es el renderizador actual del PDF; se puede convertir en un registro de plantillas.
+  - El Excel tiene su propio renderizador y puede evolucionar por separado.
+  - La plantilla elegida se guardaría en la configuración de la cuenta.
+- **Selector de chats anteriores del mismo día** (ya planificado dentro de F8).
+- **Pasarela de pago** para renovar la suscripción sin intervención manual.
+- **Multidispositivo**, si se decide permitir más de un teléfono por cuenta.
+
+---
+
+## 13. Bitácora
+
+### 2026-11-28 — PDF/Excel verificados y plantillas al backlog
+
+- Se confirmó en el teléfono que el PDF y el Excel se generan y se comparten.
+- Causa del fallo anterior: Expo Go no permite leer la caché de `expo-print`; ahora el PDF se pide en base64 y se escribe en `documentDirectory`.
+- Se agregó al backlog la posibilidad de mantener la plantilla actual o usar una personalizada (logo, encabezado, colores y campos).
+- El modelo de informe queda separado de los renderizadores, que es lo que permite agregar plantillas sin tocar los cálculos.
 
 ### 2026-11-28 — F5, sesión 3: Excel y cierre
 
