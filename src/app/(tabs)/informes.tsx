@@ -20,6 +20,10 @@ import type { TipoPeriodo } from '@/domain/informes/periodo';
 import { formatearMonto } from '@/domain/money';
 import { generarInforme } from '@/services/informes';
 import { compartirPdf, generarPdfInforme } from '@/services/pdf';
+import {
+  compartirExcel,
+  generarExcelInforme,
+} from '@/services/excel';
 import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
 
 const OPCIONES: { id: TipoPeriodo; nombre: string }[] = [
@@ -73,10 +77,12 @@ function VistaPrevia({
   informe,
   generando,
   onCompartir,
+  onExportarExcel,
 }: {
   informe: Informe;
   generando: boolean;
   onCompartir: () => void;
+  onExportarExcel: () => void;
 }) {
   const problemas: string[] = [];
   if (informe.calidad.sinMonto > 0) {
@@ -158,9 +164,18 @@ function VistaPrevia({
         )}
       </Pressable>
 
+      <Pressable
+        onPress={onExportarExcel}
+        disabled={generando}
+        accessibilityRole="button"
+        style={[styles.botonSecundario, generando && styles.inactivo]}>
+        <Ionicons name="grid-outline" size={18} color={colors.primary} />
+        <Text style={styles.botonSecundarioTexto}>Compartir Excel</Text>
+      </Pressable>
+
       <Text style={styles.nota}>
-        El PDF se genera en el teléfono, sin internet, y se comparte con las
-        aplicaciones que tengas instaladas.
+        El PDF y el Excel se generan en el teléfono, sin internet, y se
+        comparten con las aplicaciones que tengas instaladas.
       </Text>
     </View>
   );
@@ -214,6 +229,24 @@ export default function InformesScreen() {
       );
     } catch {
       setError('No se pudo generar o compartir el PDF.');
+    } finally {
+      setGenerando(false);
+    }
+  };
+
+  const exportarExcel = async () => {
+    if (!informe) return;
+    setGenerando(true);
+    setError(null);
+
+    try {
+      const uri = await generarExcelInforme(informe);
+      await compartirExcel(
+        uri,
+        `Informe GestCampo ${informe.desde} ${informe.hasta}`,
+      );
+    } catch {
+      setError('No se pudo generar o compartir el Excel.');
     } finally {
       setGenerando(false);
     }
@@ -308,6 +341,7 @@ export default function InformesScreen() {
             informe={informe}
             generando={generando}
             onCompartir={compartir}
+            onExportarExcel={exportarExcel}
           />
         ) : null}
       </ScrollView>
@@ -508,6 +542,22 @@ const styles = StyleSheet.create({
   },
   botonCompartirTexto: {
     color: colors.onPrimary,
+    fontSize: fontSize.body,
+    fontWeight: '700',
+  },
+  botonSecundario: {
+    marginTop: spacing.sm,
+    minHeight: touchTarget,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  botonSecundarioTexto: {
+    color: colors.primary,
     fontSize: fontSize.body,
     fontWeight: '700',
   },

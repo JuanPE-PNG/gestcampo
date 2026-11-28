@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-11-28
-> **Fase actual:** F5 — Informes PDF + Excel (en curso)
+> **Fase actual:** F5 completada — próxima: F6.1 (cuentas y sincronización)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -194,8 +194,8 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F2 | Captura offline (chat + persistencia) | **Completada** |
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
 | F4 | Días, categorías y flujo de revisión | **Completada** |
-| F5 | Informes PDF + exportación Excel | **En curso** (sesión 1 de 3) |
-| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Pendiente |
+| F5 | Informes PDF + exportación Excel | **Completada** |
+| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Próxima |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
 | F7 | Voz | Pendiente |
 | F8 | UX/UI y accesibilidad | Pendiente |
@@ -288,8 +288,8 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 
 - [x] **Sesión 1.** Períodos (diario, semanal, mensual, anual, personalizado), modelo único de informe y agregaciones por categoría, equipo y día.
 - [x] **Sesión 2.** Pantalla de informes, selector de período, vista previa y PDF compartible.
-- [x] 16 pruebas nuevas (159 en total).
-- [ ] **Sesión 3.** Exportación a Excel y cierre.
+- [x] **Sesión 3.** Exportación a Excel con cinco hojas, montos numéricos y total con fórmula.
+- [x] 20 pruebas nuevas (163 en total).
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -336,7 +336,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Chat con respuesta visual de GestCampo y segmentos nuevos por día sin borrar mensajes.
 - Modelo único de informe con períodos y agregaciones por categoría, equipo y día.
 - Pantalla de informes con vista previa y PDF compartible.
-- `npm run verify` ejecuta typecheck, lint y tests (159 pruebas).
+- Exportación a Excel con hojas de gastos, resúmenes y datos.
+- `npm run verify` ejecuta typecheck, lint y tests (163 pruebas).
 
 **No existe todavía:**
 
@@ -389,6 +390,14 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-28 — F5, sesión 3: Excel y cierre
+
+- Excel con cinco hojas: Gastos, Resumen categorías, Resumen días, Equipos y Datos.
+- Montos como números, porcentajes con formato, fila de total con fórmula y columna de anchos.
+- Archivo generado en el teléfono con `expo-file-system` y compartido con `expo-sharing`.
+- Pruebas: **163** (4 nuevas, leyendo el archivo generado).
+- **F5 completada.** Próxima fase: **F6.1 — cuentas, autenticación y sincronización**.
 
 ### 2026-11-28 — F5, sesión 2: pantalla de informes y PDF
 
