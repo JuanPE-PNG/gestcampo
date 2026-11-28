@@ -6,6 +6,7 @@
  */
 
 import { MONEDA } from '@/config';
+import { fechaLocalDeInstante } from '@/domain/fechas';
 import type { ResultadoParseo } from '@/domain/parser/types';
 import type { Gasto, InstanteISO, Mensaje } from '@/domain/types';
 
@@ -16,11 +17,7 @@ export type GeneradorGastos = {
 
 /** Día local (YYYY-MM-DD) del instante en que se escribió el mensaje. */
 export function fechaLocalDe(instante: InstanteISO): string {
-  const fecha = new Date(instante);
-  const anio = fecha.getFullYear();
-  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
-  const dia = String(fecha.getDate()).padStart(2, '0');
-  return `${anio}-${mes}-${dia}`;
+  return fechaLocalDeInstante(instante);
 }
 
 export function gastosDesdeParseo(

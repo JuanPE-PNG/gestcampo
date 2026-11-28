@@ -1,4 +1,9 @@
-import { fechaLocalHoy, formatearDia, formatearFechaLarga } from './fechas';
+import {
+  fechaLocalDeInstante,
+  fechaLocalHoy,
+  formatearDia,
+  formatearFechaLarga,
+} from './fechas';
 
 describe('formatearDia', () => {
   it('muestra “Hoy” para la fecha actual', () => {
@@ -18,6 +23,14 @@ describe('formatearFechaLarga', () => {
   it('arma la fecha larga en español', () => {
     expect(formatearFechaLarga('2026-11-25')).toBe(
       '25 de noviembre de 2026',
+    );
+  });
+});
+
+describe('fechaLocalDeInstante', () => {
+  it('devuelve el día local de un instante', () => {
+    expect(fechaLocalDeInstante('2026-01-15T12:00:00.000Z')).toBe(
+      '2026-01-15',
     );
   });
 });

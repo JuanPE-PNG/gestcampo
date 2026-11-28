@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -16,7 +17,8 @@ import { EditorGasto } from '@/components/chat/editor-gasto';
 import { MensajeItem } from '@/components/chat/mensaje-item';
 import type { CambiosGasto } from '@/data/gastos-repositorio';
 import type { Categoria, Gasto, HistorialGasto, Mensaje } from '@/domain/types';
-import { cargarMensajes, enviarMensaje } from '@/services/captura';
+import { enviarMensaje } from '@/services/captura';
+import { cargarChat, iniciarChatNuevo } from '@/services/chat';
 import {
   anularGastoPorId,
   cargarCategorias,
@@ -47,44 +49,46 @@ export default function ChatScreen() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let activo = true;
+  useFocusEffect(
+    useCallback(() => {
+      let activo = true;
 
-    async function cargarInicial() {
-      try {
-        const [mensajesGuardados, gastosGuardados, categoriasGuardadas] =
-          await Promise.all([
-            cargarMensajes(),
-            cargarGastos(),
-            cargarCategorias(),
-          ]);
-        if (!activo) return;
-        setMensajes(mensajesGuardados);
-        setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
-        setCategorias(categoriasGuardadas);
-        setError(null);
-      } catch {
-        if (activo) {
-          setError('No se pudieron cargar los datos guardados.');
+      async function cargarInicial() {
+        try {
+          const [mensajesGuardados, gastosGuardados, categoriasGuardadas] =
+            await Promise.all([
+              cargarChat(),
+              cargarGastos(),
+              cargarCategorias(),
+            ]);
+          if (!activo) return;
+          setMensajes(mensajesGuardados);
+          setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
+          setCategorias(categoriasGuardadas);
+          setError(null);
+        } catch {
+          if (activo) {
+            setError('No se pudieron cargar los datos guardados.');
+          }
+        } finally {
+          if (activo) setCargando(false);
         }
-      } finally {
-        if (activo) setCargando(false);
       }
-    }
 
-    cargarInicial();
+      cargarInicial();
 
-    return () => {
-      activo = false;
-    };
-  }, []);
+      return () => {
+        activo = false;
+      };
+    }, []),
+  );
 
   const reintentar = useCallback(async () => {
     setCargando(true);
     try {
       const [mensajesGuardados, gastosGuardados, categoriasGuardadas] =
         await Promise.all([
-          cargarMensajes(),
+          cargarChat(),
           cargarGastos(),
           cargarCategorias(),
         ]);
@@ -98,6 +102,12 @@ export default function ChatScreen() {
       setCargando(false);
     }
   }, []);
+
+  const nuevoChat = async () => {
+    await iniciarChatNuevo();
+    setMensajes([]);
+    setGastosPorMensaje({});
+  };
 
   const enviar = async (texto: string): Promise<boolean> => {
     setEnviando(true);
@@ -177,9 +187,19 @@ export default function ChatScreen() {
               Se guarda en el teléfono. Sin internet.
             </Text>
           </View>
-          {mensajes.length > 0 ? (
-            <Text style={styles.contador}>{mensajes.length}</Text>
-          ) : null}
+          <View style={styles.derechaHeader}>
+            {mensajes.length > 0 ? (
+              <Text style={styles.contador}>{mensajes.length}</Text>
+            ) : null}
+            <Pressable
+              onPress={nuevoChat}
+              accessibilityRole="button"
+              accessibilityLabel="Nuevo chat"
+              style={styles.botonNuevo}>
+              <Ionicons name="add" size={16} color={colors.primary} />
+              <Text style={styles.botonNuevoTexto}>Nuevo</Text>
+            </Pressable>
+          </View>
         </View>
 
         {error ? (
@@ -288,6 +308,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     overflow: 'hidden',
+  },
+  derechaHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  botonNuevo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  botonNuevoTexto: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
   },
   error: {
     flexDirection: 'row',
