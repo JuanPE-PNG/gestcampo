@@ -12,10 +12,11 @@ export async function generarExcelInforme(
   informe: Informe,
 ): Promise<string> {
   const base64 = generarBase64Excel(informe);
-  const directorio = FileSystem.cacheDirectory;
+  const directorio =
+    FileSystem.documentDirectory ?? FileSystem.cacheDirectory;
 
   if (!directorio) {
-    throw new Error('No hay almacenamiento temporal disponible.');
+    throw new Error('No hay almacenamiento disponible.');
   }
 
   const uri = `${directorio}${nombreArchivoExcel(informe)}`;
