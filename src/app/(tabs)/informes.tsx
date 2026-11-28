@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -40,6 +41,11 @@ function inicioDeMes(): string {
 
 function porcentaje(total: number, parte: number): number {
   return total === 0 ? 0 : Math.round((parte / total) * 100);
+}
+
+function mensajeDeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
 }
 
 function Grupo({
@@ -221,14 +227,29 @@ export default function InformesScreen() {
     setGenerando(true);
     setError(null);
 
+    let uri: string;
     try {
-      const uri = await generarPdfInforme(informe);
+      uri = await generarPdfInforme(informe);
+      console.log('PDF generado:', uri);
+    } catch (error) {
+      console.error('Error generando PDF:', error);
+      setError(`No se pudo generar el PDF: ${mensajeDeError(error)}`);
+      Alert.alert('No se pudo generar el PDF', mensajeDeError(error));
+      setGenerando(false);
+      return;
+    }
+
+    try {
       await compartirPdf(
         uri,
         `Informe GestCampo ${informe.desde} ${informe.hasta}`,
       );
-    } catch {
-      setError('No se pudo generar o compartir el PDF.');
+    } catch (error) {
+      console.error('Error compartiendo PDF:', error);
+      setError(
+        `El PDF se generó, pero no se pudo compartir: ${mensajeDeError(error)}`,
+      );
+      Alert.alert('No se pudo compartir el PDF', mensajeDeError(error));
     } finally {
       setGenerando(false);
     }
@@ -239,14 +260,29 @@ export default function InformesScreen() {
     setGenerando(true);
     setError(null);
 
+    let uri: string;
     try {
-      const uri = await generarExcelInforme(informe);
+      uri = await generarExcelInforme(informe);
+      console.log('Excel generado:', uri);
+    } catch (error) {
+      console.error('Error generando Excel:', error);
+      setError(`No se pudo generar el Excel: ${mensajeDeError(error)}`);
+      Alert.alert('No se pudo generar el Excel', mensajeDeError(error));
+      setGenerando(false);
+      return;
+    }
+
+    try {
       await compartirExcel(
         uri,
         `Informe GestCampo ${informe.desde} ${informe.hasta}`,
       );
-    } catch {
-      setError('No se pudo generar o compartir el Excel.');
+    } catch (error) {
+      console.error('Error compartiendo Excel:', error);
+      setError(
+        `El Excel se generó, pero no se pudo compartir: ${mensajeDeError(error)}`,
+      );
+      Alert.alert('No se pudo compartir el Excel', mensajeDeError(error));
     } finally {
       setGenerando(false);
     }
