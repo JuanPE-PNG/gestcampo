@@ -287,9 +287,9 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 ### F5 en detalle
 
 - [x] **Sesión 1.** Períodos (diario, semanal, mensual, anual, personalizado), modelo único de informe y agregaciones por categoría, equipo y día.
-- [x] 12 pruebas nuevas (155 en total).
-- [ ] **Sesión 2.** Pantalla de informes y generación de PDF.
-- [ ] **Sesión 3.** Exportación a Excel, compartir y cierre.
+- [x] **Sesión 2.** Pantalla de informes, selector de período, vista previa y PDF compartible.
+- [x] 16 pruebas nuevas (159 en total).
+- [ ] **Sesión 3.** Exportación a Excel y cierre.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -335,7 +335,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - El parser sugiere las categorías creadas por el usuario cuando su nombre aparece en el concepto.
 - Chat con respuesta visual de GestCampo y segmentos nuevos por día sin borrar mensajes.
 - Modelo único de informe con períodos y agregaciones por categoría, equipo y día.
-- `npm run verify` ejecuta typecheck, lint y tests (155 pruebas).
+- Pantalla de informes con vista previa y PDF compartible.
+- `npm run verify` ejecuta typecheck, lint y tests (159 pruebas).
 
 **No existe todavía:**
 
@@ -388,6 +389,15 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-28 — F5, sesión 2: pantalla de informes y PDF
+
+- Pantalla Informes con períodos, fecha de referencia y rango personalizado.
+- Vista previa: total, gastos, anulados, calidad del dato, categorías y equipos.
+- PDF generado con `expo-print` y compartido con la hoja del sistema.
+- HTML del informe probado: escapa texto del usuario, incluye hash y marca los gastos sin monto.
+- Pruebas: **159** (4 nuevas).
+- Próximo paso: sesión 3 — exportación a Excel y cierre de F5.
 
 ### 2026-11-28 — F5, sesión 1: modelo de informe
 
