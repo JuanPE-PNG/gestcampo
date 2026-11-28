@@ -67,6 +67,24 @@ export async function listarMensajes(
   return filas.map(aMensaje);
 }
 
+/** Mensajes creados a partir de un instante, del más nuevo al más viejo. */
+export async function listarMensajesDesde(
+  db: BaseDatos,
+  desde: string,
+  limite = 500,
+): Promise<Mensaje[]> {
+  const filas = await db.getAllAsync<FilaMensaje>(
+    `SELECT id, device_id, creado_en, tipo, texto, audio_uri, estado_parseo
+     FROM mensajes
+     WHERE creado_en >= ?
+     ORDER BY creado_en DESC, rowid DESC
+     LIMIT ?`,
+    [desde, limite],
+  );
+
+  return filas.map(aMensaje);
+}
+
 export async function contarMensajes(db: BaseDatos): Promise<number> {
   const fila = await db.getFirstAsync<{ total: number }>(
     'SELECT COUNT(*) AS total FROM mensajes',

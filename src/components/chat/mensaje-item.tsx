@@ -4,7 +4,7 @@ import type { Gasto, Mensaje } from '@/domain/types';
 import { spacing } from '@/theme/tokens';
 
 import { BurbujaMensaje } from './burbuja-mensaje';
-import { GastoResumen } from './gasto-resumen';
+import { RespuestaGastos } from './respuesta-gastos';
 
 type Props = {
   mensaje: Mensaje;
@@ -24,16 +24,11 @@ export function MensajeItem({
       <BurbujaMensaje mensaje={mensaje} />
 
       {gastos.length > 0 ? (
-        <View style={styles.gastos}>
-          {gastos.map((gasto) => (
-            <GastoResumen
-              key={gasto.id}
-              gasto={gasto}
-              categoriaNombre={nombreCategoria(gasto.categoriaId)}
-              onPress={() => onEditarGasto(gasto)}
-            />
-          ))}
-        </View>
+        <RespuestaGastos
+          gastos={gastos}
+          nombreCategoria={nombreCategoria}
+          onEditarGasto={onEditarGasto}
+        />
       ) : null}
     </View>
   );
@@ -41,9 +36,6 @@ export function MensajeItem({
 
 const styles = StyleSheet.create({
   bloque: {
-    gap: spacing.xs,
-  },
-  gastos: {
     gap: spacing.xs,
   },
 });

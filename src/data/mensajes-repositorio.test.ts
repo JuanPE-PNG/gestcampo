@@ -6,6 +6,7 @@ import {
   contarMensajes,
   insertarMensaje,
   listarMensajes,
+  listarMensajesDesde,
   marcarEstadoParseo,
 } from './mensajes-repositorio';
 
@@ -87,5 +88,20 @@ describe('repositorio de mensajes', () => {
     const [recuperado] = await listarMensajes(db);
     expect(recuperado.estadoParseo).toBe('interpretado');
     expect(recuperado.texto).toBe('aceite 45.000');
+  });
+
+  it('lista solo los mensajes creados desde un instante', async () => {
+    const db = await baseDePrueba();
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'a', creadoEn: '2026-01-10T10:00:00.000Z' }),
+    );
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'b', creadoEn: '2026-01-10T11:00:00.000Z' }),
+    );
+
+    const lista = await listarMensajesDesde(db, '2026-01-10T10:30:00.000Z');
+    expect(lista.map((mensaje) => mensaje.id)).toEqual(['b']);
   });
 });

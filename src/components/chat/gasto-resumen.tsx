@@ -2,15 +2,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatearMonto } from '@/domain/money';
 import type { Gasto } from '@/domain/types';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 type Props = {
   gasto: Gasto;
   categoriaNombre: string;
+  conSeparador?: boolean;
   onPress: () => void;
 };
 
-export function GastoResumen({ gasto, categoriaNombre, onPress }: Props) {
+export function GastoResumen({
+  gasto,
+  categoriaNombre,
+  conSeparador = false,
+  onPress,
+}: Props) {
   const anulado = gasto.estadoCiclo === 'anulado';
   const etiqueta =
     gasto.categoriaId === 'otros' && gasto.etiqueta
@@ -22,7 +28,7 @@ export function GastoResumen({ gasto, categoriaNombre, onPress }: Props) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Editar gasto ${gasto.concepto}`}
-      style={[styles.fila, anulado && styles.filaAnulada]}>
+      style={[styles.fila, conSeparador && styles.separador]}>
       <View style={styles.izquierda}>
         <Text
           style={[styles.concepto, anulado && styles.tachado]}
@@ -55,21 +61,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    maxWidth: '85%',
-    alignSelf: 'flex-end',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  filaAnulada: {
-    opacity: 0.55,
+  separador: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   izquierda: {
     flex: 1,
-    gap: 2,
+    gap: 1,
   },
   concepto: {
     color: colors.text,
@@ -78,11 +78,11 @@ const styles = StyleSheet.create({
   },
   categoria: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 11,
   },
   derecha: {
     alignItems: 'flex-end',
-    gap: 2,
+    gap: 1,
   },
   monto: {
     color: colors.text,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   anulado: {
     color: colors.danger,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
   },
   tachado: {

@@ -39,6 +39,11 @@ export function fechaLocalHoy(): string {
   return aFechaLocal(new Date());
 }
 
+/** Día local de un instante ISO. */
+export function fechaLocalDeInstante(instante: string): string {
+  return aFechaLocal(new Date(instante));
+}
+
 function fechaLocalAyer(): string {
   const fecha = new Date();
   fecha.setDate(fecha.getDate() - 1);

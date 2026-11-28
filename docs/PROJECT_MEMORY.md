@@ -1,6 +1,6 @@
 # Memoria del proyecto — GestCampo
 
-> **Última actualización:** 2026-11-26
+> **Última actualización:** 2026-11-28
 > **Fase actual:** F4 completada — próxima: F5 (informes PDF + Excel)
 > **Versión de la app:** 0.1.0
 
@@ -47,6 +47,7 @@ El producto se vende por **suscripción anual** a varios clientes. Cada cliente 
 - **Una sola moneda.**
 - **Un solo centro de costo:** la finca.
 - **No se cierran días.** Cualquier fecha pasada es editable en cualquier momento, para siempre. Un gasto avisado al día siguiente se agrega al día que corresponde.
+- **El chat es una vista, no un almacén aparte.** Muestra el segmento actual: desde el inicio del día local o desde el último “Nuevo chat”. Los mensajes anteriores no se borran; sus gastos siguen en Días.
 - **Categorías creadas por el usuario.** Sin límite. “Otros” existe siempre y no se puede borrar.
 - **Todo se puede exportar:** PDF para entregar y Excel para trabajar los números.
 - **Nada se borra:** se corrige, se anula o se versiona.
@@ -324,7 +325,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Pantalla Días con totales, badges y detalle por fecha con filtros y edición.
 - Ajustes con gestión de categorías: crear, renombrar y eliminar.
 - El parser sugiere las categorías creadas por el usuario cuando su nombre aparece en el concepto.
-- `npm run verify` ejecuta typecheck, lint y tests (140 pruebas).
+- Chat con respuesta visual de GestCampo y segmentos nuevos por día sin borrar mensajes.
+- `npm run verify` ejecuta typecheck, lint y tests (143 pruebas).
 
 **No existe todavía:**
 
@@ -377,6 +379,16 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-28 — Chat: respuesta visual y chats nuevos
+
+- Los gastos interpretados ahora aparecen como una **respuesta de GestCampo**, a la izquierda, con avatar e indicación de cuántos gastos entendió.
+- Botón **“Nuevo”** en el chat: empieza un segmento nuevo sin borrar nada.
+- El chat se reinicia solo al cambiar el día local.
+- Se guarda un marcador `chat_desde` en `meta`; los mensajes anteriores siguen en la base y sus gastos en Días.
+- 3 pruebas nuevas: metadatos, mensajes desde un instante y fecha local de un instante.
+- Pruebas: **143**.
+- Próxima fase: **F5 — informes PDF + Excel**.
 
 ### 2026-11-26 — F4, cierre: categorías dinámicas
 
