@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-11-28
-> **Fase actual:** F4 completada — próxima: F5 (informes PDF + Excel)
+> **Fase actual:** F5 — Informes PDF + Excel (en curso)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -194,7 +194,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F2 | Captura offline (chat + persistencia) | **Completada** |
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
 | F4 | Días, categorías y flujo de revisión | **Completada** |
-| F5 | Informes PDF + exportación Excel | Próxima |
+| F5 | Informes PDF + exportación Excel | **En curso** (sesión 1 de 3) |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Pendiente |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
 | F7 | Voz | Pendiente |
@@ -259,6 +259,7 @@ Fase dedicada a que la app se vea y se sienta bien, **después** de F7 y **antes
 - Días, detalle del día, informes y ajustes con la misma identidad.
 - Microinteracciones: envío, confirmación, háptica.
 - Estados vacíos, de carga, de error y sin conexión.
+- **Selector de chats anteriores del mismo día**, con acceso al historial de mensajes.
 - Accesibilidad: contraste, tamaños, lectores de pantalla, objetivos táctiles.
 - Onboarding de tres pasos.
 - Ícono de app y splash definitivos.
@@ -282,6 +283,13 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 3.** Categorías en Ajustes: crear, renombrar y eliminar con reasignación a “Otros”.
 - [x] **Cierre.** El parser sugiere también las categorías creadas por el usuario, por nombre.
 - [x] 18 pruebas nuevas (140 en total).
+
+### F5 en detalle
+
+- [x] **Sesión 1.** Períodos (diario, semanal, mensual, anual, personalizado), modelo único de informe y agregaciones por categoría, equipo y día.
+- [x] 12 pruebas nuevas (155 en total).
+- [ ] **Sesión 2.** Pantalla de informes y generación de PDF.
+- [ ] **Sesión 3.** Exportación a Excel, compartir y cierre.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -326,7 +334,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Ajustes con gestión de categorías: crear, renombrar y eliminar.
 - El parser sugiere las categorías creadas por el usuario cuando su nombre aparece en el concepto.
 - Chat con respuesta visual de GestCampo y segmentos nuevos por día sin borrar mensajes.
-- `npm run verify` ejecuta typecheck, lint y tests (143 pruebas).
+- Modelo único de informe con períodos y agregaciones por categoría, equipo y día.
+- `npm run verify` ejecuta typecheck, lint y tests (155 pruebas).
 
 **No existe todavía:**
 
@@ -379,6 +388,15 @@ npm run verify       # las tres anteriores, en orden
 ---
 
 ## 11. Bitácora
+
+### 2026-11-28 — F5, sesión 1: modelo de informe
+
+- Períodos diario, semanal (lunes a domingo), mensual, anual y personalizado.
+- Modelo único de informe: total, cantidad, anulados, por categoría, por equipo, por día, listado y calidad del dato.
+- Hash estable del informe para el pie del PDF y para detectar cambios.
+- Consulta de gastos entre fechas.
+- Pruebas: **155** (12 nuevas).
+- Próximo paso: sesión 2 — pantalla de informes y PDF.
 
 ### 2026-11-28 — Chat: respuesta visual y chats nuevos
 

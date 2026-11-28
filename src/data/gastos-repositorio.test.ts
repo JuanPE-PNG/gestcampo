@@ -8,6 +8,7 @@ import {
   insertarGasto,
   insertarGastos,
   listarGastosPorFecha,
+  listarGastosEntreFechas,
   listarGastosPorMensaje,
   listarHistorial,
   marcarFechaRevisada,
@@ -238,6 +239,22 @@ describe('repositorio de gastos', () => {
 
     const gastos = await listarGastosPorFecha(db, '2026-01-11');
     expect(gastos.map((gasto) => gasto.id)).toEqual(['g2']);
+  });
+
+  it('lista los gastos entre dos fechas incluidas', async () => {
+    const db = await baseConMensaje();
+    await insertarGastos(db, [
+      crearGasto({ id: 'g1', fecha: '2026-01-10' }),
+      crearGasto({ id: 'g2', fecha: '2026-01-11' }),
+      crearGasto({ id: 'g3', fecha: '2026-01-12' }),
+    ]);
+
+    const gastos = await listarGastosEntreFechas(
+      db,
+      '2026-01-10',
+      '2026-01-11',
+    );
+    expect(gastos.map((gasto) => gasto.id)).toEqual(['g1', 'g2']);
   });
 
   it('marca un gasto como revisado y lo registra', async () => {

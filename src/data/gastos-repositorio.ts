@@ -364,6 +364,22 @@ export async function listarGastosPorFecha(
   return filas.map(aGasto);
 }
 
+/** Gastos entre dos días locales, ambos incluidos. */
+export async function listarGastosEntreFechas(
+  db: BaseDatos,
+  desde: string,
+  hasta: string,
+): Promise<Gasto[]> {
+  const filas = await db.getAllAsync<FilaGasto>(
+    `SELECT *
+     FROM gastos
+     WHERE fecha BETWEEN ? AND ?
+     ORDER BY fecha ASC, creado_en ASC, rowid ASC`,
+    [desde, hasta],
+  );
+  return filas.map(aGasto);
+}
+
 /** Marca un gasto como revisado. Si ya lo está o está anulado, no hace nada. */
 export async function marcarRevisado(
   db: BaseDatos,
