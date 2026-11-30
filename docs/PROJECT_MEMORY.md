@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
-> **Última actualización:** 2026-11-28
-> **Fase actual:** F5 completada — próxima: F6.1 (cuentas y sincronización)
+> **Última actualización:** 2026-11-30
+> **Fase actual:** F6.1 — Cuentas y sincronización (en curso)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -98,7 +98,9 @@ El producto se vende por **suscripción anual** a varios clientes. Cada cliente 
 | PDF | `expo-print` (HTML → PDF) |
 | Excel | SheetJS (`xlsx`) en el dispositivo |
 | Archivos | `expo-file-system` + `expo-sharing` |
-| Backend | Supabase (Postgres + Auth + Storage) — aún no creado |
+| Backend | Supabase (Postgres + Auth + Storage). Proyecto `yrclrxpvplzzynfvqjdg`, región `us-east-2` |
+| Autenticación | Email + contraseña; cuentas creadas por el administrador |
+| Sesión local | AsyncStorage (evaluar SecureStore más adelante) |
 | Pruebas | `jest-expo` para dominio y datos |
 
 **Regla de arquitectura:** la UI no calcula nada. Sumas, agrupaciones y formateos viven en el dominio.
@@ -196,7 +198,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
 | F4 | Días, categorías y flujo de revisión | **Completada** |
 | F5 | Informes PDF + exportación Excel | **Completada** |
-| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | Próxima |
+| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **En curso** (sesión 1 de 3) |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
 | F7 | Voz | Pendiente |
 | F8 | UX/UI y accesibilidad | Pendiente |
@@ -291,6 +293,13 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 2.** Pantalla de informes, selector de período, vista previa y PDF compartible.
 - [x] **Sesión 3.** Exportación a Excel con cinco hojas, montos numéricos y total con fórmula.
 - [x] 20 pruebas nuevas (163 en total).
+
+### F6.1 en detalle
+
+- [x] **Sesión 1.** Proyecto Supabase vinculado y migración base aplicada: cuentas, suscripciones, dispositivos, categorías, mensajes, gastos e historial, con RLS y RPC de dispositivos.
+- [x] Cliente de Supabase, sesión persistida, pantalla de login y cierre de sesión.
+- [ ] **Sesión 2.** Registro de dispositivo, transferencia y pantalla de cuenta.
+- [ ] **Sesión 3.** Sincronización con outbox, restauración y cierre.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -338,6 +347,7 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Modelo único de informe con períodos y agregaciones por categoría, equipo y día.
 - Pantalla de informes con vista previa y PDF compartible.
 - Exportación a Excel con hojas de gastos, resúmenes y datos.
+- Login con Supabase (email + contraseña), sesión persistida y cierre de sesión.
 - `npm run verify` ejecuta typecheck, lint y tests (163 pruebas).
 
 **No existe todavía:**
@@ -367,7 +377,8 @@ npm run verify       # las tres anteriores, en orden
 - **Moneda:** se asumió `COP` en `src/config.ts`. Confirmar con el dueño.
 - **Equipo:** se mantiene como texto libre (`Gasto.equipo`). Confirmar si alcanza o si hace falta catálogo.
 - **Package Android:** `com.gestcampo.app` (definido). No se puede cambiar después de publicar en Play Store.
-- **Backend:** Supabase no está creado. Hace falta cuenta, proyecto y claves (fase F6).
+- **Backend:** Supabase creado y vinculado. Proyecto `yrclrxpvplzzynfvqjdg` (región `us-east-2`); migración F6.1 aplicada.
+- **Login de prueba:** falta crear un usuario en el dashboard de Supabase (Authentication → Users) para probar el ingreso.
 - **Suscripción:** política definida: **bloqueo total al vencer**. La pasarela de pago queda fuera de alcance por ahora; la activación es manual.
 - **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en el servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
@@ -406,6 +417,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-11-30 — F6.1, sesión 1: Supabase y login
+
+- Proyecto Supabase verificado y vinculado (`yrclrxpvplzzynfvqjdg`, `us-east-2`).
+- Migración base aplicada con `supabase db push`: cuentas, suscripciones, dispositivos, categorías, mensajes, gastos e historial.
+- RLS por cuenta y RPC `registrar_dispositivo` / `transferir_dispositivo` listos en el servidor.
+- Cliente de Supabase, sesión persistida en AsyncStorage, pantalla de login y cierre de sesión.
+- Variables en `.env.local` (ignorado); `.env.example` documentado.
+- Próximo paso: crear un usuario de prueba en el dashboard y probar el login; después, sesión 2 (dispositivo y transferencia).
 
 ### 2026-11-28 — PDF/Excel verificados y plantillas al backlog
 

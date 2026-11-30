@@ -20,6 +20,15 @@ npm start        # servidor de desarrollo
 npm run android  # abrir en Android
 ```
 
+## Configuración
+
+1. Copiar `.env.example` a `.env.local`.
+2. Completar `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_KEY` con los datos del proyecto.
+3. Para aplicar migraciones (con el CLI vinculado):
+   ```bash
+   npx supabase db push --remote
+   ```
+
 ## Verificación
 
 ```bash

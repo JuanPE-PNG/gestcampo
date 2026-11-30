@@ -17,6 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { APP_NAME, MONEDA } from '@/config';
+import { useAuth } from '@/auth/AuthProvider';
 import type { Categoria } from '@/domain/types';
 import {
   crearCategoria,
@@ -36,6 +37,7 @@ function FilaInfo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 }
 
 export default function AjustesScreen() {
+  const { sesion, cerrarSesion } = useAuth();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [nueva, setNueva] = useState('');
   const [editando, setEditando] = useState<Categoria | null>(null);
@@ -130,8 +132,26 @@ export default function AjustesScreen() {
     }
   };
 
-  const confirmarEliminar = (categoria: Categoria) => {
-    if (categoria.esRespaldo) return;
+  const confirmarSalida = () => {
+    Alert.alert(
+      'Cerrar sesión',
+      'Tus datos quedan guardados en este teléfono. Podés volver a ingresar cuando quieras.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Cerrar sesión',
+          style: 'destructive',
+          onPress: () => {
+            void cerrarSesion().catch(() => {
+              Alert.alert('No se pudo cerrar sesión', 'Intentá de nuevo.');
+            });
+          },
+        },
+      ],
+    );
+  };
+
+  const confirmarEliminar = (categoria: Categoria) => {    if (categoria.esRespaldo) return;
 
     Alert.alert(
       'Eliminar categoría',
@@ -172,6 +192,35 @@ export default function AjustesScreen() {
             <Text style={styles.errorTexto}>{error}</Text>
           </View>
         ) : null}
+
+        <Text style={styles.seccion}>Cuenta</Text>
+        <View style={styles.tarjeta}>
+          <View style={styles.filaCuenta}>
+            <Ionicons
+              name="person-circle-outline"
+              size={30}
+              color={colors.textMuted}
+            />
+            <View style={styles.datosCuenta}>
+              <Text style={styles.emailCuenta}>
+                {sesion?.user.email ?? 'Sin sesión'}
+              </Text>
+              <Text style={styles.estadoCuenta}>Sesión activa</Text>
+            </View>
+          </View>
+
+          <Pressable
+            onPress={confirmarSalida}
+            accessibilityRole="button"
+            style={styles.botonSalir}>
+            <Ionicons
+              name="log-out-outline"
+              size={18}
+              color={colors.danger}
+            />
+            <Text style={styles.botonSalirTexto}>Cerrar sesión</Text>
+          </Pressable>
+        </View>
 
         <Text style={styles.seccion}>Categorías</Text>
 
@@ -424,6 +473,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
+  filaCuenta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  datosCuenta: {
+    flex: 1,
+    gap: 2,
+  },
+  emailCuenta: {
+    color: colors.text,
+    fontSize: fontSize.body,
+    fontWeight: '600',
+  },
+  estadoCuenta: {
+    color: colors.textMuted,
+    fontSize: 12,
+  },
+  botonSalir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  botonSalirTexto: {
+    color: colors.danger,
+    fontSize: fontSize.body,
+    fontWeight: '700',
+  },
   filaInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -431,8 +513,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-  },
-  etiquetaInfo: {
+  },  etiquetaInfo: {
     color: colors.textMuted,
     fontSize: fontSize.body,
   },

@@ -1,10 +1,46 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme/tokens';
+import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { colors, fontSize } from '@/theme/tokens';
 
 export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootLayoutContent />
+    </AuthProvider>
+  );
+}
+
+function RootLayoutContent() {
+  const { sesion, cargando } = useAuth();
+  const segmentos = useSegments();
+  const router = useRouter();
+  const enLogin = segmentos[0] === 'login';
+
+  useEffect(() => {
+    if (cargando) return;
+
+    if (!sesion && !enLogin) {
+      router.replace('/login');
+    } else if (sesion && enLogin) {
+      router.replace('/');
+    }
+  }, [sesion, cargando, enLogin, router]);
+
+  if (cargando) {
+    return (
+      <View style={styles.splash}>
+        <StatusBar style="dark" />
+        <Text style={styles.marca}>GestCampo</Text>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
@@ -15,7 +51,23 @@ export default function RootLayout() {
         }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="dia/[fecha]" />
+        <Stack.Screen name="login" />
       </Stack>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  splash: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    backgroundColor: colors.background,
+  },
+  marca: {
+    color: colors.primary,
+    fontSize: fontSize.display,
+    fontWeight: '800',
+  },
+});
