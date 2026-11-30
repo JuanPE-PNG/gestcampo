@@ -298,7 +298,8 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 
 - [x] **Sesión 1.** Proyecto Supabase vinculado y migración base aplicada: cuentas, suscripciones, dispositivos, categorías, mensajes, gastos e historial, con RLS y RPC de dispositivos.
 - [x] Cliente de Supabase, sesión persistida, pantalla de login y cierre de sesión.
-- [ ] **Sesión 2.** Registro de dispositivo, transferencia y pantalla de cuenta.
+- [x] **Sesión 2.** Registro del dispositivo, bloqueo cuando la cuenta está activa en otro teléfono y transferencia con confirmación.
+- [x] 4 pruebas nuevas (167 en total).
 - [ ] **Sesión 3.** Sincronización con outbox, restauración y cierre.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
@@ -348,7 +349,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Pantalla de informes con vista previa y PDF compartible.
 - Exportación a Excel con hojas de gastos, resúmenes y datos.
 - Login con Supabase (email + contraseña), sesión persistida y cierre de sesión.
-- `npm run verify` ejecuta typecheck, lint y tests (163 pruebas).
+- Registro de dispositivo y transferencia con bloqueo del teléfono anterior.
+- `npm run verify` ejecuta typecheck, lint y tests (167 pruebas).
 
 **No existe todavía:**
 
@@ -417,6 +419,16 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-11-30 — F6.1, sesión 2: dispositivo y transferencia
+
+- Al iniciar sesión se registra el teléfono con `registrar_dispositivo`.
+- Si la cuenta está activa en otro teléfono, se muestra un bloqueo a pantalla completa con la opción de transferirla.
+- La transferencia desactiva el teléfono anterior; cuando ese teléfono vuelve a abrir la app, queda bloqueado y puede transferirla de vuelta.
+- Si no hay red, se usa el último estado conocido y se permite seguir trabajando; la verificación se repite al volver a primer plano.
+- Ajustes muestra el nombre del teléfono, su estado y un botón para verificar de nuevo.
+- Pruebas: **167** (4 nuevas, interpretación de la respuesta del servidor).
+- Próximo paso: sesión 3 — sincronización con outbox y restauración.
 
 ### 2026-11-30 — F6.1, sesión 1: Supabase y login
 

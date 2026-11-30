@@ -5,6 +5,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { DeviceOverlay } from '@/device/DeviceOverlay';
+import { DeviceProvider } from '@/device/DeviceProvider';
 import { colors, fontSize } from '@/theme/tokens';
 
 export default function RootLayout() {
@@ -41,23 +43,39 @@ function RootLayoutContent() {
     );
   }
 
+  const navegador = (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="dia/[fecha]" />
+      <Stack.Screen name="login" />
+    </Stack>
+  );
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="dia/[fecha]" />
-        <Stack.Screen name="login" />
-      </Stack>
+      {sesion ? (
+        <DeviceProvider>
+          <View style={styles.flex}>
+            {navegador}
+            <DeviceOverlay />
+          </View>
+        </DeviceProvider>
+      ) : (
+        navegador
+      )}
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   splash: {
     flex: 1,
     alignItems: 'center',

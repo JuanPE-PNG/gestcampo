@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { APP_NAME, MONEDA } from '@/config';
 import { useAuth } from '@/auth/AuthProvider';
+import { useDevice } from '@/device/DeviceProvider';
 import type { Categoria } from '@/domain/types';
 import {
   crearCategoria,
@@ -38,6 +39,7 @@ function FilaInfo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 
 export default function AjustesScreen() {
   const { sesion, cerrarSesion } = useAuth();
+  const { estado, nombreDispositivo, verificar } = useDevice();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [nueva, setNueva] = useState('');
   const [editando, setEditando] = useState<Categoria | null>(null);
@@ -192,6 +194,31 @@ export default function AjustesScreen() {
             <Text style={styles.errorTexto}>{error}</Text>
           </View>
         ) : null}
+
+        <Text style={styles.seccion}>Dispositivo</Text>
+        <View style={styles.tarjeta}>
+          <FilaInfo etiqueta="Este teléfono" valor={nombreDispositivo} />
+          <FilaInfo
+            etiqueta="Estado"
+            valor={
+              estado === 'activo'
+                ? 'Activo'
+                : estado === 'otro'
+                  ? 'Bloqueado'
+                  : 'Verificando'
+            }
+          />
+
+          <Pressable
+            onPress={() => {
+              void verificar();
+            }}
+            accessibilityRole="button"
+            style={styles.botonVerificar}>
+            <Ionicons name="refresh" size={16} color={colors.primary} />
+            <Text style={styles.botonVerificarTexto}>Verificar de nuevo</Text>
+          </Pressable>
+        </View>
 
         <Text style={styles.seccion}>Cuenta</Text>
         <View style={styles.tarjeta}>
@@ -500,6 +527,20 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+  },
+  botonVerificar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  botonVerificarTexto: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   botonSalirTexto: {
     color: colors.danger,
