@@ -26,6 +26,7 @@ import {
   renombrarCategoria,
 } from '@/services/categorias';
 import { cargarCategorias } from '@/services/gastos';
+import { useSync } from '@/sync/SyncProvider';
 import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
 
 function FilaInfo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -40,6 +41,8 @@ function FilaInfo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 export default function AjustesScreen() {
   const { sesion, cerrarSesion } = useAuth();
   const { estado, nombreDispositivo, verificar } = useDevice();
+  const { pendientes, ultima, inicialHecha, sincronizando, sincronizar, refrescar } =
+    useSync();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [nueva, setNueva] = useState('');
   const [editando, setEditando] = useState<Categoria | null>(null);
@@ -52,7 +55,8 @@ export default function AjustesScreen() {
     const lista = await cargarCategorias();
     setCategorias(lista);
     setError(null);
-  }, []);
+    void refrescar();
+  }, [refrescar]);
 
   useFocusEffect(
     useCallback(() => {
@@ -134,8 +138,14 @@ export default function AjustesScreen() {
     }
   };
 
-  const confirmarSalida = () => {
-    Alert.alert(
+  const sincronizarAhora = async () => {
+    const resultado = await sincronizar();
+    if (!resultado.ok && resultado.error) {
+      Alert.alert('No se pudo sincronizar', resultado.error);
+    }
+  };
+
+  const confirmarSalida = () => {    Alert.alert(
       'Cerrar sesión',
       'Tus datos quedan guardados en este teléfono. Podés volver a ingresar cuando quieras.',
       [
@@ -217,6 +227,35 @@ export default function AjustesScreen() {
             style={styles.botonVerificar}>
             <Ionicons name="refresh" size={16} color={colors.primary} />
             <Text style={styles.botonVerificarTexto}>Verificar de nuevo</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.seccion}>Sincronización</Text>
+        <View style={styles.tarjeta}>
+          <FilaInfo
+            etiqueta="Cambios sin subir"
+            valor={String(pendientes)}
+          />
+          <FilaInfo
+            etiqueta="Respaldo inicial"
+            valor={inicialHecha ? 'Hecho' : 'Pendiente'}
+          />
+          <FilaInfo
+            etiqueta="Última sincronización"
+            valor={ultima ? new Date(ultima).toLocaleString('es-CO') : 'Nunca'}
+          />
+
+          <Pressable
+            onPress={sincronizarAhora}
+            disabled={sincronizando}
+            accessibilityRole="button"
+            style={styles.botonVerificar}>
+            {sincronizando ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Ionicons name="sync" size={16} color={colors.primary} />
+            )}
+            <Text style={styles.botonVerificarTexto}>Sincronizar ahora</Text>
           </Pressable>
         </View>
 

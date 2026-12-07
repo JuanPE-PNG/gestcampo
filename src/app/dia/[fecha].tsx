@@ -28,6 +28,7 @@ import {
   cargarHistorial,
   editarGasto,
 } from '@/services/gastos';
+import { useSync } from '@/sync/SyncProvider';
 import { colors, fontSize, radius, spacing } from '@/theme/tokens';
 
 type Filtro = 'todos' | 'pendientes' | 'sin-monto' | 'anulados';
@@ -43,6 +44,8 @@ export default function DiaScreen() {
   const parametros = useLocalSearchParams<{ fecha?: string }>();
   const fechaDia =
     typeof parametros.fecha === 'string' ? parametros.fecha : '';
+
+  const { refrescar } = useSync();
 
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -112,6 +115,7 @@ export default function DiaScreen() {
       if (!actualizado) return;
       setSeleccionado(null);
       await recargar();
+      void refrescar();
     } finally {
       setGuardando(false);
     }
@@ -125,6 +129,7 @@ export default function DiaScreen() {
       if (!actualizado) return;
       setSeleccionado(null);
       await recargar();
+      void refrescar();
     } finally {
       setGuardando(false);
     }
@@ -139,6 +144,7 @@ export default function DiaScreen() {
           item.id === actualizado.id ? actualizado : item,
         ),
       );
+      void refrescar();
     } catch {
       setError('No se pudo marcar el gasto como revisado.');
     }
@@ -149,6 +155,7 @@ export default function DiaScreen() {
     try {
       await marcarDiaRevisado(fechaDia);
       await recargar();
+      void refrescar();
     } catch {
       setError('No se pudo marcar el día como revisado.');
     } finally {

@@ -14,6 +14,7 @@ import {
   marcarFechaRevisada,
   marcarRevisado,
 } from './gastos-repositorio';
+import { listarPendientes } from './outbox-repositorio';
 import { insertarMensaje } from './mensajes-repositorio';
 import { migrar } from './migraciones';
 
@@ -294,5 +295,27 @@ describe('repositorio de gastos', () => {
       'revisado',
       'anulado',
     ]);
+  });
+
+  it('encola gastos e historial para sincronizar', async () => {
+    const db = await baseConMensaje();
+    await insertarGasto(db, crearGasto());
+
+    let operaciones = await listarPendientes(db);
+    expect(operaciones.some((op) => op.entidad === 'gasto')).toBe(true);
+
+    await actualizarGasto(
+      db,
+      'g1',
+      { concepto: 'aceite hidráulico' },
+      'corrección',
+      generador(),
+    );
+
+    operaciones = await listarPendientes(db);
+    expect(operaciones.some((op) => op.entidad === 'historial')).toBe(true);
+    expect(
+      operaciones.filter((op) => op.entidad === 'gasto' && op.tipo === 'update'),
+    ).toHaveLength(1);
   });
 });

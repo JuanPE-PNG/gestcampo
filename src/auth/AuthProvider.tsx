@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { getDb } from '@/data/db-expo';
+import { guardarMeta, obtenerMeta } from '@/data/meta-repositorio';
 import { supabase } from '@/lib/supabase';
 
 type AuthContexto = {
@@ -44,12 +46,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const iniciarSesion = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
 
     if (error) throw new Error(error.message);
+
+    if (data.user) {
+      const db = await getDb();
+      const cuentaGuardada = await obtenerMeta(db, 'cuenta_id');
+
+      if (cuentaGuardada && cuentaGuardada !== data.user.id) {
+        await supabase.auth.signOut();
+        throw new Error(
+          'Este teléfono ya tiene datos de otra cuenta. Usá la cuenta original.',
+        );
+      }
+
+      if (!cuentaGuardada) {
+        await guardarMeta(db, 'cuenta_id', data.user.id);
+      }
+    }
   };
 
   const cerrarSesion = async () => {

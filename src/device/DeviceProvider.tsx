@@ -1,5 +1,4 @@
 import * as Crypto from 'expo-crypto';
-import * as Device from 'expo-device';
 import {
   createContext,
   useCallback,
@@ -16,16 +15,13 @@ import { obtenerDeviceId } from '@/data/dispositivo';
 import { guardarMeta, obtenerMeta } from '@/data/meta-repositorio';
 import { supabase } from '@/lib/supabase';
 
+import { NOMBRE_DISPOSITIVO } from './nombre';
 import {
   interpretarEstadoDispositivo,
   type EstadoDispositivo,
 } from './estado';
 
 const CLAVE_ESTADO = 'dispositivo_estado';
-
-const NOMBRE_DISPOSITIVO = Device.modelName
-  ? `${Device.modelName} (Android)`
-  : 'Teléfono Android';
 
 type EstadoProvider = 'cargando' | EstadoDispositivo;
 

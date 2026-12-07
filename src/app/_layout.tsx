@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { DeviceOverlay } from '@/device/DeviceOverlay';
 import { DeviceProvider } from '@/device/DeviceProvider';
+import { SyncProvider } from '@/sync/SyncProvider';
 import { colors, fontSize } from '@/theme/tokens';
 
 export default function RootLayout() {
@@ -60,10 +61,12 @@ function RootLayoutContent() {
       <StatusBar style="dark" />
       {sesion ? (
         <DeviceProvider>
-          <View style={styles.flex}>
-            {navegador}
-            <DeviceOverlay />
-          </View>
+          <SyncProvider>
+            <View style={styles.flex}>
+              {navegador}
+              <DeviceOverlay />
+            </View>
+          </SyncProvider>
         </DeviceProvider>
       ) : (
         navegador

@@ -21,6 +21,7 @@ describe('migraciones', () => {
         'categorias',
         'gastos',
         'gastos_historial',
+        'outbox',
       ]),
     );
 
