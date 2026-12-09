@@ -20,6 +20,7 @@ const casos: [string, number[]][] = [
   ['revisar la bomba de agua', []],
   ['3 bultos de cemento 90.000', [9_000_000]],
   ['5 unidades de cuadernos a $500.000 c/u', [50_000_000]],
+  ['compré 1231 alfileres a mil pesos', [100_000]],
   ['aceite 45.000, filtro 30.000 y bujías 12.500', [4_500_000, 3_000_000, 1_250_000]],
 ];
 
@@ -36,5 +37,17 @@ describe('detectarMontos', () => {
   it('no marca precio unitario cuando el monto es total', () => {
     const [monto] = detectarMontos('2 bultos de urea 120.000');
     expect(monto.esPrecioUnitario).toBe(false);
+  });
+
+  it('marca precio unitario implícito cuando el monto viene después de "a"', () => {
+    const [monto] = detectarMontos('3 rollos de alambre a 29.000');
+    expect(monto.esPrecioUnitario).toBe(true);
+  });
+
+  it('no confunde la cantidad con un monto y marca el precio unitario', () => {
+    const [monto] = detectarMontos('compré 1231 alfileres a mil pesos');
+
+    expect(monto.valorMenor).toBe(100_000);
+    expect(monto.esPrecioUnitario).toBe(true);
   });
 });

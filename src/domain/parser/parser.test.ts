@@ -155,4 +155,52 @@ describe('parsearMensaje', () => {
     expect(item.categoriaId).toBe('mercado');
     expect(item.etiqueta).toBeNull();
   });
+
+  it('usa la cantidad aunque el sustantivo no sea una unidad conocida', () => {
+    const { item } = unico('Compré 1231 alfileres a mil pesos');
+
+    expect(item.montoMenor).toBe(123_100_000);
+    expect(item.cantidad).toBe(1231);
+    expect(item.unidad).toBeNull();
+    expect(item.concepto).toBe('alfileres');
+    expect(item.etiqueta).toBe('alfileres');
+  });
+
+  it('multiplica cuando el precio unitario se marca con "a"', () => {
+    const { item } = unico('3 rollos de alambre de púa a 29.000');
+
+    expect(item.montoMenor).toBe(8_700_000);
+    expect(item.cantidad).toBe(3);
+    expect(item.unidad).toBe('rollos');
+  });
+});
+
+describe('mensajes sin intención de gasto', () => {
+  it.each([
+    'Hola',
+    'Buenas tardes',
+    'Gracias',
+    'ok, listo',
+    'Hola, ¿cómo estás?',
+    '...',
+  ])('no crea gastos para "%s"', (texto) => {
+    const resultado = parsearMensaje(texto);
+
+    expect(resultado.items).toEqual([]);
+    expect(resultado.requiereRevision).toBe(false);
+    expect(resultado.motivos).toEqual([]);
+  });
+
+  it('sigue registrando una cosa concreta aunque no traiga monto', () => {
+    const { item } = unico('filtro de aceite');
+
+    expect(item.montoMenor).toBeNull();
+    expect(item.concepto).toContain('filtro');
+  });
+
+  it('no confunde un saludo con un gasto', () => {
+    const resultado = parsearMensaje('Hola');
+
+    expect(resultado.items).toHaveLength(0);
+  });
 });

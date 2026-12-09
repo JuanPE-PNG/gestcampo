@@ -107,3 +107,31 @@ Re-medición después de los cambios:
 `evaluacion-final.test.ts` ahora exige **cero fallos** en los adversarios, además de los umbrales anteriores.
 
 **Nota metodológica:** esos tres casos dejaron de ser ciegos al usarse para corregir, tal como estaba previsto en §6. La reserva sigue siendo el conjunto no contaminado.
+
+## 10. Actualización 2026-12-09 — mensajes sin gasto y precio unitario implícito
+
+Dos correcciones de comportamiento, sin cambiar la arquitectura:
+
+### 10.1 Mensajes que no son un gasto
+
+Un mensaje compuesto solo por saludos, cortesías o relleno devuelve **cero gastos**:
+
+| Mensaje | Antes | Ahora |
+|---|---|---|
+| `Hola` | 1 gasto sin monto y sin concepto | sin gastos |
+| `Buenas tardes` | 1 gasto "tardes" | sin gastos |
+| `Gracias` | 1 gasto "gracias" | sin gastos |
+| `ok, listo` | 1 gasto "ok listo" | sin gastos |
+
+La regla solo aplica cuando el mensaje **no trae ningún monto**. Una cosa concreta sin monto sigue creando su gasto pendiente (`filtro de aceite`, `revisar la bomba de agua`), y una cláusula sin monto dentro de un mensaje con montos sigue funcionando (`aceite 45.000 y filtro`).
+
+### 10.2 Cantidad y precio unitario implícito
+
+- Una cantidad seguida de `a <monto>` se multiplica, igual que con `c/u`: `3 rollos a 29.000` → 87.000.
+- El número inicial puede acompañar a un sustantivo que no sea una unidad conocida: `1231 alfileres a mil pesos` → un solo gasto, cantidad 1231, total 1.231.000.
+
+**Límite conocido:** la cantidad escrita en palabras no se reconoce. `mil alfileres a 1000` sigue produciendo dos gastos. Queda anotado como deuda.
+
+### 10.3 Regresión
+
+El corpus completo (197 casos) sigue en 100% en estructura, categorías y montos. Se agregaron 13 pruebas: 10 del parser (6 de mensajes sin gasto, 2 de cantidad × precio unitario y 2 de que lo concreto siga registrándose) y 3 de detección de montos (el caso nuevo y las dos comprobaciones de precio unitario).
