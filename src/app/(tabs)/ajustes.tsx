@@ -19,7 +19,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { APP_NAME, MONEDA } from '@/config';
 import { useAuth } from '@/auth/AuthProvider';
 import { useDevice } from '@/device/DeviceProvider';
+import { formatearFechaLarga } from '@/domain/fechas';
 import type { Categoria } from '@/domain/types';
+import { useSuscripcion } from '@/suscripcion/SuscripcionProvider';
 import {
   crearCategoria,
   eliminarCategoria,
@@ -38,9 +40,35 @@ function FilaInfo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   );
 }
 
+function diasEnTexto(dias: number | null): string {
+  if (dias === null) return '';
+  return dias === 1 ? '1 día' : `${dias} días`;
+}
+
+function estadoSuscripcionTexto(evaluacion: {
+  estado: string;
+  porVencer: boolean;
+  diasRestantes: number | null;
+}): string {
+  if (evaluacion.estado === 'cancelada') return 'Cancelada';
+  if (evaluacion.estado === 'sin_suscripcion') return 'Sin suscripción';
+  if (evaluacion.estado === 'vencida') return 'Vencida';
+  if (evaluacion.estado === 'desconocida') return 'Sin verificar';
+  if (evaluacion.porVencer) {
+    return `Por vencer (${diasEnTexto(evaluacion.diasRestantes)})`;
+  }
+  return `Vigente (${diasEnTexto(evaluacion.diasRestantes)})`;
+}
+
 export default function AjustesScreen() {
   const { sesion, cerrarSesion } = useAuth();
   const { estado, nombreDispositivo, verificar } = useDevice();
+  const {
+    evaluacion: suscripcion,
+    licencia,
+    verificando: verificandoSuscripcion,
+    verificar: verificarSuscripcion,
+  } = useSuscripcion();
   const { pendientes, ultima, inicialHecha, sincronizando, sincronizar, refrescar } =
     useSync();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -256,6 +284,37 @@ export default function AjustesScreen() {
               <Ionicons name="sync" size={16} color={colors.primary} />
             )}
             <Text style={styles.botonVerificarTexto}>Sincronizar ahora</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.seccion}>Suscripción</Text>
+        <View style={styles.tarjeta}>
+          <FilaInfo
+            etiqueta="Plan"
+            valor={licencia?.plan === 'anual' ? 'Anual' : licencia?.plan ?? 'Sin plan'}
+          />
+          <FilaInfo
+            etiqueta="Vence"
+            valor={suscripcion.vence ? formatearFechaLarga(suscripcion.vence) : '—'}
+          />
+          <FilaInfo
+            etiqueta="Estado"
+            valor={estadoSuscripcionTexto(suscripcion)}
+          />
+
+          <Pressable
+            onPress={() => {
+              void verificarSuscripcion();
+            }}
+            disabled={verificandoSuscripcion}
+            accessibilityRole="button"
+            style={styles.botonVerificar}>
+            {verificandoSuscripcion ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Ionicons name="refresh" size={16} color={colors.primary} />
+            )}
+            <Text style={styles.botonVerificarTexto}>Verificar suscripción</Text>
           </Pressable>
         </View>
 

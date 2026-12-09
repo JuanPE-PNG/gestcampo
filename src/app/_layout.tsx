@@ -7,6 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { DeviceOverlay } from '@/device/DeviceOverlay';
 import { DeviceProvider } from '@/device/DeviceProvider';
+import { SuscripcionOverlay } from '@/suscripcion/SuscripcionOverlay';
+import { SuscripcionProvider } from '@/suscripcion/SuscripcionProvider';
 import { SyncProvider } from '@/sync/SyncProvider';
 import { colors, fontSize } from '@/theme/tokens';
 
@@ -63,10 +65,13 @@ function RootLayoutContent() {
       <StatusBar style="dark" />
       <DeviceProvider key={claveSesion}>
         <SyncProvider key={claveSesion}>
-          <View style={styles.flex}>
-            {navegador}
-            <DeviceOverlay />
-          </View>
+          <SuscripcionProvider key={claveSesion}>
+            <View style={styles.flex}>
+              {navegador}
+              <DeviceOverlay />
+              <SuscripcionOverlay />
+            </View>
+          </SuscripcionProvider>
         </SyncProvider>
       </DeviceProvider>
     </SafeAreaProvider>
