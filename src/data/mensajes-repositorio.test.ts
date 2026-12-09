@@ -9,6 +9,7 @@ import {
   listarMensajesDesde,
   marcarEstadoParseo,
 } from './mensajes-repositorio';
+import { listarPendientes } from './outbox-repositorio';
 
 function crearMensaje(parcial: Partial<Mensaje> = {}): Mensaje {
   return {
@@ -88,6 +89,16 @@ describe('repositorio de mensajes', () => {
     const [recuperado] = await listarMensajes(db);
     expect(recuperado.estadoParseo).toBe('interpretado');
     expect(recuperado.texto).toBe('aceite 45.000');
+  });
+
+  it('encola el mensaje para sincronizar', async () => {
+    const db = await baseDePrueba();
+    await insertarMensaje(db, crearMensaje());
+
+    const [operacion] = await listarPendientes(db);
+    expect(operacion.entidad).toBe('mensaje');
+    expect(operacion.tipo).toBe('insert');
+    expect(operacion.payload.id).toBe('m1');
   });
 
   it('lista solo los mensajes creados desde un instante', async () => {

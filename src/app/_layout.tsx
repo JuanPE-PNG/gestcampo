@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { DeviceOverlay } from '@/device/DeviceOverlay';
 import { DeviceProvider } from '@/device/DeviceProvider';
+import { SyncProvider } from '@/sync/SyncProvider';
 import { colors, fontSize } from '@/theme/tokens';
 
 export default function RootLayout() {
@@ -55,19 +56,19 @@ function RootLayoutContent() {
     </Stack>
   );
 
+  const claveSesion = sesion?.user.id ?? 'anonimo';
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {sesion ? (
-        <DeviceProvider>
+      <DeviceProvider key={claveSesion}>
+        <SyncProvider key={claveSesion}>
           <View style={styles.flex}>
             {navegador}
             <DeviceOverlay />
           </View>
-        </DeviceProvider>
-      ) : (
-        navegador
-      )}
+        </SyncProvider>
+      </DeviceProvider>
     </SafeAreaProvider>
   );
 }

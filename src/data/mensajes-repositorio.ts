@@ -1,5 +1,7 @@
 import type { Mensaje } from '@/domain/types';
+import { mensajeAFila } from '@/sync/mapeo';
 
+import { encolar } from './outbox-repositorio';
 import type { BaseDatos } from './tipos';
 
 type FilaMensaje = {
@@ -49,6 +51,13 @@ export async function insertarMensaje(
       mensaje.estadoParseo,
     ],
   );
+
+  await encolar(db, {
+    entidad: 'mensaje',
+    entidadId: mensaje.id,
+    tipo: 'insert',
+    payload: mensajeAFila(mensaje),
+  });
 }
 
 /** Lista los mensajes del más nuevo al más viejo (para el chat invertido). */

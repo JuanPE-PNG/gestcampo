@@ -1,5 +1,8 @@
-import type { Categoria } from '@/domain/types';
+import type { Categoria, Gasto } from '@/domain/types';
+import { categoriaAFila, gastoAFila } from '@/sync/mapeo';
 
+import { listarGastosPorCategoria } from './gastos-repositorio';
+import { encolar } from './outbox-repositorio';
 import type { BaseDatos } from './tipos';
 import { enTransaccion } from './transaccion';
 
@@ -11,6 +14,16 @@ type FilaCategoria = {
   creado_en: string | null;
 };
 
+function aCategoria(fila: FilaCategoria): Categoria {
+  return {
+    id: fila.id,
+    nombre: fila.nombre,
+    orden: fila.orden,
+    esRespaldo: fila.es_respaldo === 1,
+    creadoEn: fila.creado_en ?? '',
+  };
+}
+
 export async function listarCategorias(db: BaseDatos): Promise<Categoria[]> {
   const filas = await db.getAllAsync<FilaCategoria>(
     `SELECT id, nombre, orden, es_respaldo, creado_en
@@ -18,13 +31,7 @@ export async function listarCategorias(db: BaseDatos): Promise<Categoria[]> {
      ORDER BY orden ASC, nombre ASC`,
   );
 
-  return filas.map((fila) => ({
-    id: fila.id,
-    nombre: fila.nombre,
-    orden: fila.orden,
-    esRespaldo: fila.es_respaldo === 1,
-    creadoEn: fila.creado_en ?? '',
-  }));
+  return filas.map(aCategoria);
 }
 
 export async function siguienteOrden(db: BaseDatos): Promise<number> {
@@ -49,6 +56,13 @@ export async function insertarCategoria(
       categoria.creadoEn,
     ],
   );
+
+  await encolar(db, {
+    entidad: 'categoria',
+    entidadId: categoria.id,
+    tipo: 'insert',
+    payload: categoriaAFila(categoria),
+  });
 }
 
 export async function renombrarCategoria(
@@ -56,10 +70,25 @@ export async function renombrarCategoria(
   categoriaId: string,
   nombre: string,
 ): Promise<void> {
+  const fila = await db.getFirstAsync<FilaCategoria>(
+    `SELECT id, nombre, orden, es_respaldo, creado_en
+     FROM categorias WHERE id = ?`,
+    [categoriaId],
+  );
+
+  if (!fila) return;
+
   await db.runAsync('UPDATE categorias SET nombre = ? WHERE id = ?', [
     nombre,
     categoriaId,
   ]);
+
+  await encolar(db, {
+    entidad: 'categoria',
+    entidadId: categoriaId,
+    tipo: 'update',
+    payload: categoriaAFila({ ...aCategoria(fila), nombre }),
+  });
 }
 
 /**
@@ -81,14 +110,44 @@ export async function eliminarCategoria(
     throw new Error('La categoría “Otros” no se puede eliminar.');
   }
 
+  const gastos = await listarGastosPorCategoria(db, categoriaId);
+  const ahora = new Date().toISOString();
+
   await enTransaccion(db, async () => {
     await db.runAsync(
       `UPDATE gastos
-       SET categoria_id = 'otros', etiqueta = COALESCE(etiqueta, ?)
+       SET categoria_id = 'otros',
+           etiqueta = COALESCE(etiqueta, ?),
+           actualizado_en = ?,
+           version = version + 1
        WHERE categoria_id = ?`,
-      [fila.nombre, categoriaId],
+      [fila.nombre, ahora, categoriaId],
     );
 
+    for (const gasto of gastos) {
+      const actualizado: Gasto = {
+        ...gasto,
+        categoriaId: 'otros',
+        etiqueta: gasto.etiqueta ?? fila.nombre,
+        actualizadoEn: ahora,
+        version: gasto.version + 1,
+      };
+
+      await encolar(db, {
+        entidad: 'gasto',
+        entidadId: gasto.id,
+        tipo: 'update',
+        payload: gastoAFila(actualizado),
+      });
+    }
+
     await db.runAsync('DELETE FROM categorias WHERE id = ?', [categoriaId]);
+
+    await encolar(db, {
+      entidad: 'categoria',
+      entidadId: categoriaId,
+      tipo: 'delete',
+      payload: {},
+    });
   });
 }

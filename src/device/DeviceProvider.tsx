@@ -1,5 +1,4 @@
 import * as Crypto from 'expo-crypto';
-import * as Device from 'expo-device';
 import {
   createContext,
   useCallback,
@@ -15,17 +14,15 @@ import { getDb } from '@/data/db-expo';
 import { obtenerDeviceId } from '@/data/dispositivo';
 import { guardarMeta, obtenerMeta } from '@/data/meta-repositorio';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/auth/AuthProvider';
 
+import { NOMBRE_DISPOSITIVO } from './nombre';
 import {
   interpretarEstadoDispositivo,
   type EstadoDispositivo,
 } from './estado';
 
 const CLAVE_ESTADO = 'dispositivo_estado';
-
-const NOMBRE_DISPOSITIVO = Device.modelName
-  ? `${Device.modelName} (Android)`
-  : 'Teléfono Android';
 
 type EstadoProvider = 'cargando' | EstadoDispositivo;
 
@@ -84,7 +81,10 @@ async function consultarEstado(): Promise<{
 }
 
 export function DeviceProvider({ children }: { children: ReactNode }) {
-  const [estado, setEstado] = useState<EstadoProvider>('cargando');
+  const { sesion } = useAuth();
+  const [estado, setEstado] = useState<EstadoProvider>(
+    sesion ? 'cargando' : 'activo',
+  );
   const [nombreOtro, setNombreOtro] = useState<string | null>(null);
   const enCurso = useRef(false);
 
@@ -111,6 +111,8 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!sesion) return;
+
     let activo = true;
 
     (async () => {
@@ -138,17 +140,17 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [sesion]);
 
   useEffect(() => {
     const suscripcion = AppState.addEventListener('change', (estadoApp) => {
-      if (estadoApp === 'active') {
+      if (estadoApp === 'active' && sesion) {
         void verificar();
       }
     });
 
     return () => suscripcion.remove();
-  }, [verificar]);
+  }, [sesion, verificar]);
 
   const transferir = useCallback(async () => {
     const deviceId = await obtenerIdDispositivo();

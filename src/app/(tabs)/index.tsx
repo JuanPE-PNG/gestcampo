@@ -26,6 +26,8 @@ import {
   cargarHistorial,
   editarGasto,
 } from '@/services/gastos';
+import { SyncBar } from '@/sync/SyncBar';
+import { useSync } from '@/sync/SyncProvider';
 import { colors, fontSize, radius, spacing } from '@/theme/tokens';
 
 function agruparPorMensaje(gastos: Gasto[]): Record<string, Gasto[]> {
@@ -37,6 +39,7 @@ function agruparPorMensaje(gastos: Gasto[]): Record<string, Gasto[]> {
 }
 
 export default function ChatScreen() {
+  const { refrescar } = useSync();
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [gastosPorMensaje, setGastosPorMensaje] = useState<
     Record<string, Gasto[]>
@@ -119,6 +122,7 @@ export default function ChatScreen() {
         [mensaje.id]: gastos,
       }));
       setError(null);
+      void refrescar();
       return true;
     } catch {
       setError('No se pudo guardar el mensaje. Intentá de nuevo.');
@@ -159,6 +163,7 @@ export default function ChatScreen() {
       if (!actualizado) return;
       actualizarEnMapa(actualizado);
       setSeleccionado(null);
+      void refrescar();
     } finally {
       setGuardando(false);
     }
@@ -172,6 +177,7 @@ export default function ChatScreen() {
       if (!actualizado) return;
       actualizarEnMapa(actualizado);
       setSeleccionado(null);
+      void refrescar();
     } finally {
       setGuardando(false);
     }
@@ -201,6 +207,8 @@ export default function ChatScreen() {
             </Pressable>
           </View>
         </View>
+
+        <SyncBar />
 
         {error ? (
           <View style={styles.error}>

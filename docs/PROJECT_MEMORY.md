@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
-> **Última actualización:** 2026-11-30
-> **Fase actual:** F6.1 — Cuentas y sincronización (en curso)
+> **Última actualización:** 2026-12-07
+> **Fase actual:** F6.1 — Cuentas y sincronización (implementada, pendiente prueba en dispositivo)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -198,7 +198,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
 | F4 | Días, categorías y flujo de revisión | **Completada** |
 | F5 | Informes PDF + exportación Excel | **Completada** |
-| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **En curso** (sesión 1 de 3) |
+| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Implementada** (pendiente prueba en dispositivo) |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
 | F7 | Voz | Pendiente |
 | F8 | UX/UI y accesibilidad | Pendiente |
@@ -299,8 +299,9 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 1.** Proyecto Supabase vinculado y migración base aplicada: cuentas, suscripciones, dispositivos, categorías, mensajes, gastos e historial, con RLS y RPC de dispositivos.
 - [x] Cliente de Supabase, sesión persistida, pantalla de login y cierre de sesión.
 - [x] **Sesión 2.** Registro del dispositivo, bloqueo cuando la cuenta está activa en otro teléfono y transferencia con confirmación.
-- [x] 4 pruebas nuevas (167 en total).
-- [ ] **Sesión 3.** Sincronización con outbox, restauración y cierre.
+- [x] **Sesión 3.** Outbox, subida de cambios, backfill del histórico y traída completa para restaurar.
+- [x] 9 pruebas nuevas (176 en total).
+- [ ] **Prueba en dispositivo:** primera sincronización y restauración en un teléfono nuevo.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -350,7 +351,8 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Exportación a Excel con hojas de gastos, resúmenes y datos.
 - Login con Supabase (email + contraseña), sesión persistida y cierre de sesión.
 - Registro de dispositivo y transferencia con bloqueo del teléfono anterior.
-- `npm run verify` ejecuta typecheck, lint y tests (167 pruebas).
+- Sincronización con outbox, backfill del histórico y restauración completa por cuenta.
+- `npm run verify` ejecuta typecheck, lint y tests (176 pruebas).
 
 **No existe todavía:**
 
@@ -419,6 +421,18 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-07 — F6.1, sesión 3: sincronización
+
+- Outbox local: cada cambio en mensajes, gastos, categorías e historial encola una operación.
+- Backfill: la primera sincronización sube todo el histórico local que existía antes de F6.1.
+- Push idempotente: upsert por id; mensajes e historial no se sobreescriben.
+- Pull completo por cuenta: categorías, mensajes, gastos e historial, con paginación de 1000.
+- Aplicación local con control de versión en gastos, protección de datos locales y reconciliación de categorías.
+- Barra de sincronización en el chat y sección en Ajustes con pendientes y última sincronización.
+- Se bloquea el uso de una cuenta distinta si el teléfono ya tiene datos de otra.
+- Pruebas: **176** (9 nuevas).
+- Pendiente: probar la primera sincronización y la restauración en el teléfono.
 
 ### 2026-11-30 — F6.1, sesión 2: dispositivo y transferencia
 

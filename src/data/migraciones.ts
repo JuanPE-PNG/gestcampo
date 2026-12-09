@@ -142,6 +142,29 @@ const MIGRACIONES: Migracion[] = [
         ON categorias (nombre COLLATE NOCASE);
     `);
   },
+
+  async (db) => {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS outbox (
+        id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+        entidad TEXT NOT NULL
+          CHECK (entidad IN ('mensaje', 'gasto', 'categoria', 'historial')),
+        entidad_id TEXT NOT NULL,
+        tipo TEXT NOT NULL
+          CHECK (tipo IN ('insert', 'update', 'delete')),
+        payload TEXT NOT NULL,
+        creado_en TEXT NOT NULL
+          DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        estado TEXT NOT NULL DEFAULT 'pendiente'
+          CHECK (estado IN ('pendiente', 'error')),
+        intentos INTEGER NOT NULL DEFAULT 0,
+        error TEXT
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_outbox_pendientes
+        ON outbox (estado, creado_en);
+    `);
+  },
 ];
 
 export const VERSION_ESQUEMA = MIGRACIONES.length;

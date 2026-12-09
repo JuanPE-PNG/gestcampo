@@ -1,5 +1,7 @@
 import type { Gasto, HistorialGasto } from '@/domain/types';
+import { gastoAFila, historialAFila } from '@/sync/mapeo';
 
+import { encolar } from './outbox-repositorio';
 import type { BaseDatos, Parametro } from './tipos';
 import { enTransaccion } from './transaccion';
 
@@ -142,6 +144,21 @@ async function insertarHistorial(
       datos.creadoEn,
     ],
   );
+
+  await encolar(db, {
+    entidad: 'historial',
+    entidadId: datos.id,
+    tipo: 'insert',
+    payload: historialAFila({
+      id: datos.id,
+      gastoId: datos.gastoId,
+      campo: datos.campo,
+      valorAnterior: datos.anterior,
+      valorNuevo: datos.nuevo,
+      motivo: datos.motivo,
+      creadoEn: datos.creadoEn,
+    }),
+  });
 }
 
 export async function insertarGasto(
@@ -178,6 +195,13 @@ export async function insertarGasto(
       gasto.version,
     ],
   );
+
+  await encolar(db, {
+    entidad: 'gasto',
+    entidadId: gasto.id,
+    tipo: 'insert',
+    payload: gastoAFila(gasto),
+  });
 }
 
 /**
@@ -281,6 +305,18 @@ export async function actualizarGasto(
       `UPDATE gastos SET ${asignaciones.join(', ')} WHERE id = ?`,
       valores,
     );
+
+    await encolar(db, {
+      entidad: 'gasto',
+      entidadId: gastoId,
+      tipo: 'update',
+      payload: gastoAFila({
+        ...actual,
+        ...cambios,
+        actualizadoEn: ahora,
+        version: actual.version + 1,
+      }),
+    });
   });
 
   return obtenerGasto(db, gastoId);
@@ -315,6 +351,18 @@ export async function anularGasto(
        WHERE id = ?`,
       [ahora, gastoId],
     );
+
+    await encolar(db, {
+      entidad: 'gasto',
+      entidadId: gastoId,
+      tipo: 'update',
+      payload: gastoAFila({
+        ...actual,
+        estadoCiclo: 'anulado',
+        actualizadoEn: ahora,
+        version: actual.version + 1,
+      }),
+    });
   });
 
   return obtenerGasto(db, gastoId);
@@ -348,6 +396,20 @@ export async function contarGastos(db: BaseDatos): Promise<number> {
     'SELECT COUNT(*) AS total FROM gastos',
   );
   return fila?.total ?? 0;
+}
+
+export async function listarGastosPorCategoria(
+  db: BaseDatos,
+  categoriaId: string,
+): Promise<Gasto[]> {
+  const filas = await db.getAllAsync<FilaGasto>(
+    `SELECT *
+     FROM gastos
+     WHERE categoria_id = ?
+     ORDER BY creado_en ASC, rowid ASC`,
+    [categoriaId],
+  );
+  return filas.map(aGasto);
 }
 
 export async function listarGastosPorFecha(
@@ -409,6 +471,18 @@ export async function marcarRevisado(
        WHERE id = ?`,
       [ahora, gastoId],
     );
+
+    await encolar(db, {
+      entidad: 'gasto',
+      entidadId: gastoId,
+      tipo: 'update',
+      payload: gastoAFila({
+        ...actual,
+        estadoCiclo: 'revisado',
+        actualizadoEn: ahora,
+        version: actual.version + 1,
+      }),
+    });
   });
 
   return obtenerGasto(db, gastoId);
@@ -450,6 +524,19 @@ export async function marcarFechaRevisada(
          WHERE id = ?`,
         [ahora, fila.id],
       );
+
+      const original = aGasto(fila);
+      await encolar(db, {
+        entidad: 'gasto',
+        entidadId: fila.id,
+        tipo: 'update',
+        payload: gastoAFila({
+          ...original,
+          estadoCiclo: 'revisado',
+          actualizadoEn: ahora,
+          version: original.version + 1,
+        }),
+      });
     }
   });
 
