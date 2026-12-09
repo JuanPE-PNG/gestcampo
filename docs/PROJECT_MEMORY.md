@@ -278,6 +278,7 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 2.** Gastos visibles bajo cada mensaje, editor, anulación con motivo e historial.
 - [x] **Sesión 3.** Sinónimos, abreviaturas y cláusula sin monto; cierre de F3.
 - [x] 23 pruebas nuevas (122 en total).
+- [x] **Corrección 2026-12-09.** Un mensaje sin intención de gasto (saludos, cortesías) no genera ningún gasto; una cantidad seguida de precio unitario implícito se multiplica: `1231 alfileres a mil pesos` → un gasto de 1.231.000.
 
 ### F4 en detalle
 
@@ -353,15 +354,14 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Registro de dispositivo y transferencia con bloqueo del teléfono anterior.
 - Sincronización con outbox, backfill del histórico y restauración completa por cuenta.
 - Sincronización y transferencia entre teléfonos **validadas en dispositivo**.
-- `npm run verify` ejecuta typecheck, lint y tests (176 pruebas).
+- Un saludo o un comentario suelto (`Hola`, `Buenas tardes`, `Gracias`) **no genera gastos**.
+- Precio unitario implícito: `3 rollos a 29.000` y `1231 alfileres a mil pesos` se multiplican por la cantidad.
+- `npm run verify` ejecuta typecheck, lint y tests (189 pruebas).
 
 **No existe todavía:**
 
-- Integración del parser con la pantalla (F3).
-- Categorías reales en base de datos (las del spike son fijas).
-- Informes, PDF y Excel.
-- Sincronización, cuenta y respaldo.
-- Voz.
+- Voz (F7).
+- Suscripción, bloqueo al vencer y backups (F6.2).
 
 **Comandos:**
 
@@ -392,6 +392,8 @@ npm run verify       # las tres anteriores, en orden
 - **EAS:** no hay proyecto ni perfil de build configurado.
 - **Voz:** falta elegir librería y confirmar que requiere development build.
 - **Datos de prueba:** se van a generar sintéticos; no se usan datos reales.
+- **Parser — cantidad en palabras:** `mil alfileres a 1000` todavía se lee como dos montos. Falta reconocer cantidades escritas en palabras (hoy solo dígitos).
+- **Parser — gastos fantasma anteriores:** los mensajes viejos como `Hola` ya crearon gastos con monto nulo. No se borran: se anulan a mano desde el día.
 
 ---
 
@@ -423,6 +425,17 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-09 — Parser: mensajes sin gasto y precio unitario implícito
+
+- Un mensaje formado solo por saludos o relleno (`Hola`, `Buenas tardes`, `Gracias`, `ok, listo`) devuelve **cero gastos** y no pide revisión.
+- Se mantiene el gasto con monto nulo cuando hay una cosa concreta: `filtro de aceite` y `revisar la bomba de agua`.
+- **Precio unitario implícito:** `a 29.000` después de una cantidad multiplica, igual que `c/u`.
+- **Cantidad genérica:** el número inicial ya no exige una unidad conocida. `Compré 1231 alfileres a mil pesos` → un gasto, cantidad 1231, total 1.231.000.
+- El corpus de F1 sigue en 100% (reserva y adversarios).
+- Pruebas: **189** (13 nuevas).
+- Deuda anotada: cantidad escrita en palabras (`mil alfileres a 1000`).
+- Próximo paso: **F6.2 — suscripción, bloqueo al vencer, backups y restauración.**
 
 ### 2026-12-09 — F6.1 cerrada
 
