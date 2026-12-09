@@ -31,7 +31,8 @@
 - **Al vencer: bloqueo total de la app.** No hay modo de solo lectura.
   - El inicio de sesión sigue funcionando para que el cliente pueda renovar.
   - **Los datos y los backups no se borran.** Al renovar, todo vuelve.
-- El servidor es la autoridad. El teléfono guarda una **licencia local firmada** con la fecha de vencimiento para poder validar sin red.
+- El servidor es la autoridad. El teléfono guarda una **licencia local** con la fecha de vencimiento para poder validar sin red. La licencia se revalida al iniciar sesión y cada vez que la app vuelve a primer plano; si no hay red, manda la última guardada.
+- **Sin suscripción no hay acceso:** una cuenta sin fila en `suscripciones` queda bloqueada con el mensaje de contacto al administrador. La activación y la renovación las hace el administrador.
 - **Pago:** fuera de alcance por ahora. La activación y la renovación las hace el administrador. La pasarela se integra más adelante.
 
 ## 4. Backups
@@ -118,4 +119,5 @@ La misma regla aplica a semanales y mensuales.
 - Un dispositivo activo por cuenta; transferencia validada entre teléfonos.
 - Sincronización con outbox, backfill del histórico y restauración completa por cuenta, validada en dispositivo.
 - Plantilla de informe actual como predeterminada; la personalizada queda en backlog.
-- **Pendiente:** suscripción, bloqueo al vencer, backups escalonados y restauración desde copia.
+- **F6.2, sesión 1:** RPC `estado_suscripcion` aplicada en el servidor; licencia local guardada; bloqueo total al vencer; sección de suscripción en Ajustes. Las cuentas existentes quedaron activas por un año.
+- **Pendiente:** backups escalonados y restauración desde copia.

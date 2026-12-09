@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F6.1 completada — próxima: F6.2 (suscripción y backups)
+> **Fase actual:** F6.2 en curso — sesión 1 hecha (suscripción y bloqueo); faltan backups y restauración
 > **Versión de la app:** 0.1.0
 
 ---
@@ -199,7 +199,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F4 | Días, categorías y flujo de revisión | **Completada** |
 | F5 | Informes PDF + exportación Excel | **Completada** |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
-| F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Próxima |
+| F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **En curso** (sesión 1 hecha) |
 | F7 | Voz | Pendiente |
 | F8 | UX/UI y accesibilidad | Pendiente |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
@@ -303,8 +303,15 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 3.** Outbox, subida de cambios, backfill del histórico y traída completa para restaurar.
 - [x] 9 pruebas nuevas (176 en total).
 - [x] **Prueba en dispositivo:** primera sincronización, cambios subidos y transferencia entre teléfonos validados.
-- [ ] **5.** Categorías, confianza y banderas de revisión.
-- [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
+
+### F6.2 en detalle
+
+- [x] **Sesión 1.** Suscripción anual: RPC `estado_suscripcion`, licencia local por cuenta, bloqueo total al vencer y sección de suscripción en Ajustes.
+- [x] Migración aplicada: las cuentas existentes quedaron activas por un año; las nuevas las activa el administrador.
+- [x] 19 pruebas nuevas (208 en total).
+- [ ] **Sesión 2.** Backups escalonados en el servidor: 7 diarios + 4 semanales + 12 mensuales + 3 manuales, con hash y rotación.
+- [ ] **Sesión 3.** Restauración desde una copia, con copia manual previa y auditoría.
+- [ ] Prueba en dispositivo: vencer una cuenta de prueba y confirmar el bloqueo y el login.
 
 Archivos creados en F1:
 
@@ -356,12 +363,13 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Sincronización y transferencia entre teléfonos **validadas en dispositivo**.
 - Un saludo o un comentario suelto (`Hola`, `Buenas tardes`, `Gracias`) **no genera gastos**.
 - Precio unitario implícito: `3 rollos a 29.000` y `1231 alfileres a mil pesos` se multiplican por la cantidad.
-- `npm run verify` ejecuta typecheck, lint y tests (189 pruebas).
+- Suscripción anual: estado en Ajustes, licencia local y bloqueo total al vencer.
+- `npm run verify` ejecuta typecheck, lint y tests (208 pruebas).
 
 **No existe todavía:**
 
 - Voz (F7).
-- Suscripción, bloqueo al vencer y backups (F6.2).
+- Backups escalonados y restauración desde copia (F6.2, sesiones 2 y 3).
 
 **Comandos:**
 
@@ -384,8 +392,10 @@ npm run verify       # las tres anteriores, en orden
 - **Package Android:** `com.gestcampo.app` (definido). No se puede cambiar después de publicar en Play Store.
 - **Backend:** Supabase creado y vinculado. Proyecto `yrclrxpvplzzynfvqjdg` (región `us-east-2`); migraciones F6.1 aplicadas.
 - **Usuario de prueba:** creado y funcionando. Login, sincronización y transferencia probados.
-- **F6.2:** falta implementar suscripción, bloqueo al vencer, backups escalonados y restauración.
+- **F6.2:** la suscripción y el bloqueo están hechos (sesión 1). Faltan los backups escalonados y la restauración.
 - **Suscripción:** política definida: **bloqueo total al vencer**. La pasarela de pago queda fuera de alcance por ahora; la activación es manual.
+- **Cuenta sin suscripción:** queda bloqueada. El administrador debe insertar la fila en `suscripciones`; no hay activación automática.
+- **Licencia local:** no está firmada criptográficamente. El servidor es la autoridad y se revalida al abrir la app y al volver a primer plano; falta decidir si hace falta firma asimétrica.
 - **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en el servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
@@ -425,6 +435,16 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-09 — F6.2, sesión 1: suscripción y bloqueo al vencer
+
+- Migración aplicada: RPC `estado_suscripcion()` y cuenta existente activada por un año. Las cuentas nuevas quedan sin suscripción hasta que el administrador las active.
+- Dominio puro `suscripcion.ts`: días restantes, estado (vigente, por vencer, vencida, cancelada, sin suscripción, desconocida) y decisión de bloqueo con “hoy” inyectado.
+- Licencia guardada por cuenta en `meta`: se lee al abrir y se revalida contra el servidor al iniciar sesión y al volver a primer plano; sin red manda la última guardada.
+- Bloqueo total a pantalla completa, con “Verificar de nuevo” y “Cerrar sesión”. El login sigue disponible.
+- Ajustes muestra plan, vencimiento, estado y días restantes.
+- Pruebas: **208** (19 nuevas).
+- Pendiente: backup escalonado, restauración y prueba del bloqueo en el teléfono.
 
 ### 2026-12-09 — Parser: mensajes sin gasto y precio unitario implícito
 
