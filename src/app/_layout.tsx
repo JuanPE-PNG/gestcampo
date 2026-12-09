@@ -50,8 +50,12 @@ function RootLayoutContent() {
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
       }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="dia/[fecha]" />
+      {sesion ? (
+        <>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="dia/[fecha]" />
+        </>
+      ) : null}
       <Stack.Screen name="login" />
     </Stack>
   );
