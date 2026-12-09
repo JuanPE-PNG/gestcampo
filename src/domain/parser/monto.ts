@@ -87,8 +87,58 @@ function esTokenNumerico(texto: string): boolean {
   return /^\d[\d.,]*$/.test(limpio);
 }
 
-function esPrecioUnitario(textoNormalizado: string, fin: number): boolean {
-  return /c\/u|cada uno/.test(textoNormalizado.slice(fin, fin + 12));
+function esPrecioUnitario(
+  textoNormalizado: string,
+  inicio: number,
+  fin: number,
+): boolean {
+  if (/c\/u|cada uno/.test(textoNormalizado.slice(fin, fin + 12))) {
+    return true;
+  }
+
+  // Precio unitario implícito: "3 rollos a 29.000", "1231 alfileres a mil".
+  // Solo vale si la "a" está pegada al monto; "le pagué a Juan 50 mil" no.
+  return /(?:^|\s)a\s+$/.test(
+    textoNormalizado.slice(Math.max(0, inicio - 10), inicio),
+  );
+}
+
+/**
+ * "1231 alfileres a mil pesos": el primer número es la cantidad, no un monto.
+ *
+ * Se descarta como monto y el que viene después de la "a" queda marcado como
+ * precio unitario. También exige que entre los dos números haya solo palabras
+ * y una "a" final, para no cruzar comas ni frases distintas.
+ */
+function absorberCantidades(
+  normalizado: string,
+  montos: MontoDetectado[],
+): MontoDetectado[] {
+  const resultado: MontoDetectado[] = [];
+
+  for (let i = 0; i < montos.length; i++) {
+    const actual = montos[i];
+    const siguiente = montos[i + 1];
+    const crudo = normalizado.slice(actual.inicio, actual.fin).trim();
+    const entre = siguiente
+      ? normalizado.slice(actual.fin, siguiente.inicio).trim()
+      : '';
+    const palabras = entre.split(/\s+/);
+    const esCantidad =
+      siguiente !== undefined &&
+      /^\d+$/.test(crudo) &&
+      /^[a-z\s]+$/.test(entre) &&
+      palabras[palabras.length - 1] === 'a';
+
+    if (esCantidad) {
+      siguiente.esPrecioUnitario = true;
+      continue;
+    }
+
+    resultado.push(actual);
+  }
+
+  return resultado;
 }
 
 export function detectarMontos(texto: string): MontoDetectado[] {
@@ -142,7 +192,7 @@ export function detectarMontos(texto: string): MontoDetectado[] {
         inicio: token.inicio,
         fin,
         confianza: tieneSimbolo ? 0.97 : tieneSeparador || esMoneda ? 0.92 : 0.8,
-        esPrecioUnitario: esPrecioUnitario(normalizado, fin),
+        esPrecioUnitario: esPrecioUnitario(normalizado, token.inicio, fin),
       });
       continue;
     }
@@ -185,10 +235,13 @@ export function detectarMontos(texto: string): MontoDetectado[] {
         inicio: token.inicio,
         fin,
         confianza: 0.88,
-        esPrecioUnitario: esPrecioUnitario(normalizado, fin),
+        esPrecioUnitario: esPrecioUnitario(normalizado, token.inicio, fin),
       });
     }
   }
 
-  return montos.sort((a, b) => a.inicio - b.inicio);
+  return absorberCantidades(
+    normalizado,
+    montos.sort((a, b) => a.inicio - b.inicio),
+  );
 }

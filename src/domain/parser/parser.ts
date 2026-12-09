@@ -63,11 +63,107 @@ const PALABRAS_VACIAS = new Set([
   'que',
 ]);
 
-const UNIDADES_REGEX = Array.from(UNIDADES)
-  .sort((a, b) => b.length - a.length)
-  .join('|');
-
 const MESES_REGEX = Array.from(MESES).join('|');
+
+/**
+ * Palabras que, por sí solas, no describen un gasto: saludos, cortesías y
+ * relleno. Un mensaje compuesto solo por ellas no genera ningún gasto.
+ */
+const PALABRAS_SIN_GASTO = new Set([
+  'hola',
+  'buenas',
+  'buen',
+  'dia',
+  'dias',
+  'tarde',
+  'tardes',
+  'noche',
+  'noches',
+  'saludos',
+  'bendiciones',
+  'dios',
+  'bendiga',
+  'que',
+  'tal',
+  'como',
+  'estas',
+  'esta',
+  'estamos',
+  'va',
+  'vamos',
+  'gracias',
+  'muchas',
+  'mil',
+  'ok',
+  'okey',
+  'listo',
+  'lista',
+  'dale',
+  'sale',
+  'chao',
+  'adios',
+  'hasta',
+  'luego',
+  'manana',
+  'nos',
+  'vemos',
+  'si',
+  'no',
+  'claro',
+  'perfecto',
+  'genial',
+  'bien',
+  'todo',
+  'muy',
+  'y',
+  'a',
+  'el',
+  'la',
+  'los',
+  'las',
+  'de',
+  'del',
+  'con',
+  'por',
+  'para',
+  'un',
+  'una',
+  'unos',
+  'unas',
+  'en',
+  'al',
+  'se',
+  'te',
+  'me',
+  'mi',
+  'su',
+  'es',
+  'son',
+  'estoy',
+  'aqui',
+  'ahi',
+  'alla',
+  'bueno',
+  'buena',
+  'entonces',
+  'pues',
+  'oiga',
+  'senor',
+  'senora',
+  'don',
+  'dona',
+  'jefe',
+  'parce',
+]);
+
+function esMensajeSinGasto(normalizado: string): boolean {
+  const palabras = tokenizar(normalizado)
+    .map((token) => token.texto)
+    .filter((texto) => /^[a-z]+$/.test(texto));
+
+  if (palabras.length === 0) return true;
+  return palabras.every((palabra) => PALABRAS_SIN_GASTO.has(palabra));
+}
 
 type Bloque = {
   inicio: number;
@@ -118,14 +214,21 @@ function limpiarConcepto(fragmento: string, equipo: EquipoInfo | null): Concepto
     if (texto === antes) break;
   }
 
-  // Cantidad y unidad al inicio: "3 rollos de".
-  const cantidadEncontrada = texto.match(
-    new RegExp(`^ (\\d{1,4})\\s+(${UNIDADES_REGEX})\\s+(?:de\\s+)?`),
-  );
-  if (cantidadEncontrada) {
-    cantidad = Number(cantidadEncontrada[1]);
-    unidad = cantidadEncontrada[2];
-    texto = texto.replace(cantidadEncontrada[0], ' ');
+  // Cantidad al inicio: "3 rollos de alambre" o "1231 alfileres".
+  // Si la palabra no es una unidad conocida, se deja en el concepto.
+  const numeroInicial = texto.match(/^ (\d{1,6})\s+([a-z]+)\s+/);
+  if (numeroInicial) {
+    const palabra = numeroInicial[2];
+    const esUnidad = UNIDADES.has(palabra);
+    cantidad = Number(numeroInicial[1]);
+    unidad = esUnidad ? palabra : null;
+
+    texto = esUnidad
+      ? texto.replace(
+          new RegExp(`^ \\d{1,6}\\s+${palabra}\\s+(?:de\\s+)?`),
+          ' ',
+        )
+      : texto.replace(/^ \d{1,6}\s+/, ' ');
   }
 
   // "para el tractor", "para la motosierra".
@@ -394,6 +497,21 @@ export function parsearMensaje(
 
   for (const bloque of bloques) {
     items.push(...parsearBloque(bloque, normalizado, motivos, opciones.categorias));
+  }
+
+  // Un saludo o un comentario suelto no es un gasto: no se inventa nada.
+  // Solo se descarta cuando el mensaje no trae ningún monto; una cláusula sin
+  // monto dentro de un mensaje con montos sigue creando su gasto pendiente.
+  if (montos.length === 0) {
+    const sinConcepto = items.every((item) => !item.concepto);
+    if (sinConcepto || esMensajeSinGasto(normalizado)) {
+      return {
+        textoOriginal: texto,
+        items: [],
+        requiereRevision: false,
+        motivos: [],
+      };
+    }
   }
 
   return {
