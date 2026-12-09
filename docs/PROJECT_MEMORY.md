@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
-> **Última actualización:** 2026-12-07
-> **Fase actual:** F6.1 — Cuentas y sincronización (implementada, pendiente prueba en dispositivo)
+> **Última actualización:** 2026-12-09
+> **Fase actual:** F6.1 completada — próxima: F6.2 (suscripción y backups)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -198,8 +198,8 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F3 | Gastos estructurados (parser, edición, historial, anulación) | **Completada** |
 | F4 | Días, categorías y flujo de revisión | **Completada** |
 | F5 | Informes PDF + exportación Excel | **Completada** |
-| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Implementada** (pendiente prueba en dispositivo) |
-| F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Pendiente |
+| F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
+| F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | Próxima |
 | F7 | Voz | Pendiente |
 | F8 | UX/UI y accesibilidad | Pendiente |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
@@ -301,7 +301,7 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 2.** Registro del dispositivo, bloqueo cuando la cuenta está activa en otro teléfono y transferencia con confirmación.
 - [x] **Sesión 3.** Outbox, subida de cambios, backfill del histórico y traída completa para restaurar.
 - [x] 9 pruebas nuevas (176 en total).
-- [ ] **Prueba en dispositivo:** primera sincronización y restauración en un teléfono nuevo.
+- [x] **Prueba en dispositivo:** primera sincronización, cambios subidos y transferencia entre teléfonos validados.
 - [ ] **5.** Categorías, confianza y banderas de revisión.
 - [ ] **6.** Reporte final y decisión (`docs/DECISION_PARSER.md`).
 
@@ -352,6 +352,7 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Login con Supabase (email + contraseña), sesión persistida y cierre de sesión.
 - Registro de dispositivo y transferencia con bloqueo del teléfono anterior.
 - Sincronización con outbox, backfill del histórico y restauración completa por cuenta.
+- Sincronización y transferencia entre teléfonos **validadas en dispositivo**.
 - `npm run verify` ejecuta typecheck, lint y tests (176 pruebas).
 
 **No existe todavía:**
@@ -381,8 +382,9 @@ npm run verify       # las tres anteriores, en orden
 - **Moneda:** se asumió `COP` en `src/config.ts`. Confirmar con el dueño.
 - **Equipo:** se mantiene como texto libre (`Gasto.equipo`). Confirmar si alcanza o si hace falta catálogo.
 - **Package Android:** `com.gestcampo.app` (definido). No se puede cambiar después de publicar en Play Store.
-- **Backend:** Supabase creado y vinculado. Proyecto `yrclrxpvplzzynfvqjdg` (región `us-east-2`); migración F6.1 aplicada.
-- **Login de prueba:** falta crear un usuario en el dashboard de Supabase (Authentication → Users) para probar el ingreso.
+- **Backend:** Supabase creado y vinculado. Proyecto `yrclrxpvplzzynfvqjdg` (región `us-east-2`); migraciones F6.1 aplicadas.
+- **Usuario de prueba:** creado y funcionando. Login, sincronización y transferencia probados.
+- **F6.2:** falta implementar suscripción, bloqueo al vencer, backups escalonados y restauración.
 - **Suscripción:** política definida: **bloqueo total al vencer**. La pasarela de pago queda fuera de alcance por ahora; la activación es manual.
 - **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en el servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
@@ -421,6 +423,14 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-09 — F6.1 cerrada
+
+- Primera sincronización validada: backfill del histórico, subida de cambios y bajada de datos.
+- Transferencia entre teléfonos validada: el anterior queda bloqueado y el nuevo toma la cuenta.
+- Se corrigió el orden de montaje de proveedores: ahora envuelven la navegación desde el primer render.
+- **F6.1 completada.**
+- Próxima fase: **F6.2 — suscripción, bloqueo al vencer, backups escalonados y restauración.**
 
 ### 2026-12-07 — F6.1, sesión 3: sincronización
 

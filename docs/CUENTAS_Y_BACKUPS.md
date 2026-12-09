@@ -111,10 +111,11 @@ La misma regla aplica a semanales y mensuales.
 - **Cifrado:** en reposo (actual) vs. extremo a extremo (impediría que el servidor lea los backups).
 - **Pasarela de pago:** se ignora por ahora.
 
-## 10. Estado de implementación (2026-11-30)
+## 10. Estado de implementación (2026-12-09)
 
-- Proyecto Supabase vinculado y migración base aplicada.
+- Proyecto Supabase vinculado y migraciones aplicadas.
 - Login con email + contraseña, sesión persistida en el teléfono.
-- Un dispositivo activo por cuenta; RPC de registro y transferencia listos en el servidor, interfaz pendiente.
-- Esquema espejo de mensajes, gastos, categorías e historial creado; outbox de sincronización pendiente.
+- Un dispositivo activo por cuenta; transferencia validada entre teléfonos.
+- Sincronización con outbox, backfill del histórico y restauración completa por cuenta, validada en dispositivo.
 - Plantilla de informe actual como predeterminada; la personalizada queda en backlog.
+- **Pendiente:** suscripción, bloqueo al vencer, backups escalonados y restauración desde copia.
