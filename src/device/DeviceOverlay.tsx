@@ -9,9 +9,9 @@ import { useDevice } from './DeviceProvider';
 
 export function DeviceOverlay() {
   const { estado, nombreOtro, transferir } = useDevice();
-  const { cerrarSesion } = useAuth();
+  const { sesion, cerrarSesion } = useAuth();
 
-  if (estado !== 'otro') return null;
+  if (!sesion || estado !== 'otro') return null;
 
   const salir = () => {
     void cerrarSesion().catch(() => {

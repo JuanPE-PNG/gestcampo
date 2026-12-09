@@ -50,31 +50,25 @@ function RootLayoutContent() {
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
       }}>
-      {sesion ? (
-        <>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="dia/[fecha]" />
-        </>
-      ) : null}
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="dia/[fecha]" />
       <Stack.Screen name="login" />
     </Stack>
   );
 
+  const claveSesion = sesion?.user.id ?? 'anonimo';
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {sesion ? (
-        <DeviceProvider>
-          <SyncProvider>
-            <View style={styles.flex}>
-              {navegador}
-              <DeviceOverlay />
-            </View>
-          </SyncProvider>
-        </DeviceProvider>
-      ) : (
-        navegador
-      )}
+      <DeviceProvider key={claveSesion}>
+        <SyncProvider key={claveSesion}>
+          <View style={styles.flex}>
+            {navegador}
+            <DeviceOverlay />
+          </View>
+        </SyncProvider>
+      </DeviceProvider>
     </SafeAreaProvider>
   );
 }
