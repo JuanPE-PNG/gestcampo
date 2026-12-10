@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F6.2 en curso — sesión 1 hecha (suscripción y bloqueo); faltan backups y restauración
+> **Fase actual:** F6.2 en curso — sesiones 1 y 2 hechas (suscripción y backups); falta la restauración
 > **Versión de la app:** 0.1.0
 
 ---
@@ -309,9 +309,10 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 1.** Suscripción anual: RPC `estado_suscripcion`, licencia local por cuenta, bloqueo total al vencer y sección de suscripción en Ajustes.
 - [x] Migración aplicada: las cuentas existentes quedaron activas por un año; las nuevas las activa el administrador.
 - [x] 19 pruebas nuevas (208 en total).
-- [ ] **Sesión 2.** Backups escalonados en el servidor: 7 diarios + 4 semanales + 12 mensuales + 3 manuales, con hash y rotación.
+- [x] **Sesión 2.** Backups escalonados en el servidor: tabla `backups` privada, snapshot JSON con hash SHA-256, retención 7 diarios + 4 semanales + 12 mensuales + 3 manuales y rotación probada en la base.
+- [x] 6 pruebas nuevas (214 en total).
 - [ ] **Sesión 3.** Restauración desde una copia, con copia manual previa y auditoría.
-- [ ] Prueba en dispositivo: vencer una cuenta de prueba y confirmar el bloqueo y el login.
+- [ ] Prueba en dispositivo: vencer una cuenta de prueba y confirmar el bloqueo y el login; crear una copia manual desde Ajustes.
 
 Archivos creados en F1:
 
@@ -364,12 +365,13 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Un saludo o un comentario suelto (`Hola`, `Buenas tardes`, `Gracias`) **no genera gastos**.
 - Precio unitario implícito: `3 rollos a 29.000` y `1231 alfileres a mil pesos` se multiplican por la cantidad.
 - Suscripción anual: estado en Ajustes, licencia local y bloqueo total al vencer.
-- `npm run verify` ejecuta typecheck, lint y tests (208 pruebas).
+- Backups del servidor: 7 diarios + 4 semanales + 12 mensuales + 3 manuales, con hash y rotación; listado y copia manual en Ajustes.
+- `npm run verify` ejecuta typecheck, lint y tests (214 pruebas).
 
 **No existe todavía:**
 
 - Voz (F7).
-- Backups escalonados y restauración desde copia (F6.2, sesiones 2 y 3).
+- Restauración desde una copia (F6.2, sesión 3).
 
 **Comandos:**
 
@@ -392,11 +394,12 @@ npm run verify       # las tres anteriores, en orden
 - **Package Android:** `com.gestcampo.app` (definido). No se puede cambiar después de publicar en Play Store.
 - **Backend:** Supabase creado y vinculado. Proyecto `yrclrxpvplzzynfvqjdg` (región `us-east-2`); migraciones F6.1 aplicadas.
 - **Usuario de prueba:** creado y funcionando. Login, sincronización y transferencia probados.
-- **F6.2:** la suscripción y el bloqueo están hechos (sesión 1). Faltan los backups escalonados y la restauración.
+- **F6.2:** suscripción, bloqueo y backups hechos. Falta la restauración desde una copia.
 - **Suscripción:** política definida: **bloqueo total al vencer**. La pasarela de pago queda fuera de alcance por ahora; la activación es manual.
 - **Cuenta sin suscripción:** queda bloqueada. El administrador debe insertar la fila en `suscripciones`; no hay activación automática.
 - **Licencia local:** no está firmada criptográficamente. El servidor es la autoridad y se revalida al abrir la app y al volver a primer plano; falta decidir si hace falta firma asimétrica.
-- **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en el servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales.
+- **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en una tabla privada del servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales. Se crean al sincronizar, no con un cron propio.
+- **Backups y sincronización:** sin sincronizar no hay copia nueva, porque el servidor solo ve lo sincronizado.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** no hay proyecto ni perfil de build configurado.
@@ -435,6 +438,17 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-09 — F6.2, sesión 2: backups escalonados
+
+- Tabla `backups` privada por cuenta (RLS de solo lectura para el cliente) con snapshot JSON de categorías, mensajes, gastos e historial.
+- `snapshot_cuenta()` arma la foto; `crear_backup()` decide los niveles (diario, semanal los domingos, mensual el día 1) y `crear_backup_manual()` crea una copia a pedido.
+- Hash SHA-256 sobre los datos, sin la hora de generación: dos copias idénticas dan el mismo hash y la segunda se omite.
+- Retención 7 + 4 + 12 + 3 con rotación del nivel más viejo cuando se pasa del cupo.
+- La app pide la copia automática al terminar de sincronizar (best-effort) y Ajustes muestra el listado con nivel, fecha y tamaño, más “Crear copia manual”.
+- Probado contra la base real: primera copia de 14 KB, segunda llamada `sin_cambios`, y 4 manuales dejaron 3.
+- Pruebas: **214** (6 nuevas).
+- Próximo paso: **sesión 3 — restauración** con copia manual previa y auditoría.
 
 ### 2026-12-09 — F6.2, sesión 1: suscripción y bloqueo al vencer
 

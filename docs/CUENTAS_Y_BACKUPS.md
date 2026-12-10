@@ -37,10 +37,11 @@
 
 ## 4. Backups
 
-- Los genera **el servidor**, no el teléfono.
+- Los genera **el servidor**, no el teléfono. La app pide la copia al terminar de sincronizar y el servidor decide si hay cambios.
 - Son fotos del estado sincronizado de la cuenta en un momento dado.
-- Formato: volcado comprimido y cifrado en reposo, con hash SHA-256.
-- Se guardan en almacenamiento privado; se descargan con URL firmada y temporal.
+- Formato: un JSON con categorías, mensajes, gastos e historial, guardado en una tabla privada de la cuenta (`backups`), con RLS y hash SHA-256. Postgres lo comprime y la base está cifrada en reposo.
+- El hash se calcula sobre los datos, sin la hora de generación, para que dos copias idénticas den el mismo hash.
+- **Ajuste 2026-12-09:** se descartó guardarlos como archivos en Storage con URL firmada. La tabla privada tiene menos piezas, la restauración es atómica y no hace falta descargar nada al teléfono.
 
 ### Retención escalonada
 
@@ -120,4 +121,5 @@ La misma regla aplica a semanales y mensuales.
 - Sincronización con outbox, backfill del histórico y restauración completa por cuenta, validada en dispositivo.
 - Plantilla de informe actual como predeterminada; la personalizada queda en backlog.
 - **F6.2, sesión 1:** RPC `estado_suscripcion` aplicada en el servidor; licencia local guardada; bloqueo total al vencer; sección de suscripción en Ajustes. Las cuentas existentes quedaron activas por un año.
-- **Pendiente:** backups escalonados y restauración desde copia.
+- **F6.2, sesión 2:** tabla `backups` con RLS; funciones `crear_backup` y `crear_backup_manual`; snapshot JSON con hash SHA-256; retención 7 + 4 + 12 + 3 probada contra la base. La app pide la copia automática al sincronizar y muestra el listado en Ajustes.
+- **Pendiente:** restauración desde una copia.
