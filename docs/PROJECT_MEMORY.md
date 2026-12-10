@@ -325,7 +325,7 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] `expo-audio` se cambió a `AudioStream` para poder escribir WAV; el bundle Android sigue exportando.
 - [x] 6 pruebas nuevas (238 en total).
 - [ ] **Sesión 3.** Reintento de transcripción, errores de red y prueba en dispositivo.
-- [ ] Crear el build de desarrollo: `whisper.rn` es nativo y **no funciona en Expo Go**.
+- [ ] Crear el build de desarrollo: `whisper.rn` es nativo y **no funciona en Expo Go**. Perfil `development` ya configurado; falta vincular EAS y compilar.
 - [ ] Decidir si el audio se sube al servidor (hoy solo se sincroniza la ruta local y la transcripción no sale del teléfono).
 
 Archivos creados en F1:
@@ -426,7 +426,7 @@ npm run verify       # las tres anteriores, en orden
 - **Voz — reintento:** una nota que falla queda `con_error` y no hay forma de reintentar desde la app todavía (sesión 3).
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
-- **EAS:** no hay proyecto ni perfil de build configurado.
+- **EAS:** `eas.json` con perfil `development` (APK) y `expo-dev-client` instalado. Falta vincular el proyecto EAS y compilar.
 - **Voz:** falta elegir librería y confirmar que requiere development build.
 - **Datos de prueba:** se van a generar sintéticos; no se usan datos reales.
 - **Parser — cantidad en palabras:** `mil alfileres a 1000` todavía se lee como dos montos. Falta reconocer cantidades escritas en palabras (hoy solo dígitos).
@@ -472,6 +472,7 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 - La transcripción se guarda en `mensajes.transcripcion` (migración local v6), no en el mensaje: el audio y el texto siguen inmutables y se puede reintentar.
 - Se limpian etiquetas de ruido y frases típicas de alucinación; si no queda nada útil, la nota queda `con_error`.
 - Pruebas: **238** (6 nuevas) y bundle Android exportado.
+- `expo-dev-client` instalado y `eas.json` con perfil `development` (APK) para poder probar Whisper.
 - Pendiente: build de desarrollo (la transcripción no corre en Expo Go), reintento y prueba en teléfono.
 
 ### 2026-12-10 — F7, sesión 1: grabación de voz
