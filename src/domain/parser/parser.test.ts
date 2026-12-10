@@ -159,19 +159,36 @@ describe('parsearMensaje', () => {
   it('usa la cantidad aunque el sustantivo no sea una unidad conocida', () => {
     const { item } = unico('Compré 1231 alfileres a mil pesos');
 
-    expect(item.montoMenor).toBe(123_100_000);
+    // "a mil pesos" es el total; solo se multiplica con "c/u" o "cada uno".
+    expect(item.montoMenor).toBe(100_000);
     expect(item.cantidad).toBe(1231);
     expect(item.unidad).toBeNull();
     expect(item.concepto).toBe('alfileres');
     expect(item.etiqueta).toBe('alfileres');
   });
 
-  it('multiplica cuando el precio unitario se marca con "a"', () => {
+  it('toma "a 29.000" como total si no dice c/u', () => {
     const { item } = unico('3 rollos de alambre de púa a 29.000');
+
+    expect(item.montoMenor).toBe(2_900_000);
+    expect(item.cantidad).toBe(3);
+    expect(item.unidad).toBe('rollos');
+  });
+
+  it('multiplica solo cuando dice c/u', () => {
+    const { item } = unico('3 rollos de alambre de púa a 29.000 c/u');
 
     expect(item.montoMenor).toBe(8_700_000);
     expect(item.cantidad).toBe(3);
-    expect(item.unidad).toBe('rollos');
+  });
+
+  it('no multiplica los galones por el total', () => {
+    const { item } = unico('Compré 12 galones de leche a 500 mil');
+
+    expect(item.montoMenor).toBe(50_000_000);
+    expect(item.cantidad).toBe(12);
+    expect(item.unidad).toBe('galones');
+    expect(item.concepto).toBe('leche');
   });
 });
 

@@ -278,7 +278,7 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 2.** Gastos visibles bajo cada mensaje, editor, anulación con motivo e historial.
 - [x] **Sesión 3.** Sinónimos, abreviaturas y cláusula sin monto; cierre de F3.
 - [x] 23 pruebas nuevas (122 en total).
-- [x] **Corrección 2026-12-09.** Un mensaje sin intención de gasto (saludos, cortesías) no genera ningún gasto; una cantidad seguida de precio unitario implícito se multiplica: `1231 alfileres a mil pesos` → un gasto de 1.231.000.
+- [x] **Corrección 2026-12-09.** Un mensaje sin intención de gasto (saludos, cortesías) no genera ningún gasto; una cantidad se separa del monto (`1231 alfileres a mil pesos` → un gasto de 1.000 con cantidad 1231) y solo `c/u` o `cada uno` multiplica.
 
 ### F4 en detalle
 
@@ -364,11 +364,11 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Sincronización con outbox, backfill del histórico y restauración completa por cuenta.
 - Sincronización y transferencia entre teléfonos **validadas en dispositivo**.
 - Un saludo o un comentario suelto (`Hola`, `Buenas tardes`, `Gracias`) **no genera gastos**.
-- Precio unitario implícito: `3 rollos a 29.000` y `1231 alfileres a mil pesos` se multiplican por la cantidad.
+- Cantidad y monto separados: `1231 alfileres a mil pesos` → 1.000 en total; solo `c/u` o `cada uno` multiplica.
 - Suscripción anual: estado en Ajustes, licencia local y bloqueo total al vencer.
 - Backups del servidor: 7 diarios + 4 semanales + 12 mensuales + 3 manuales, con hash y rotación; listado y copia manual en Ajustes.
 - Restauración de una copia desde Ajustes: el servidor guarda el estado actual, aplica la copia en una transacción y deja auditoría; el teléfono vuelve a bajar todo.
-- `npm run verify` ejecuta typecheck, lint y tests (221 pruebas).
+- `npm run verify` ejecuta typecheck, lint y tests (224 pruebas).
 
 **No existe todavía:**
 
@@ -442,6 +442,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 
 ## 12. Bitácora
 
+### 2026-12-10 — Parser: "a" es el total, no el precio unitario
+
+- Regla del dueño: el monto solo se multiplica por la cantidad cuando el mensaje dice `c/u` o `cada uno`.
+- `12 galones de leche a 500 mil` → **500.000** (antes daba 6.000.000).
+- `1231 alfileres a mil pesos` → un gasto de **1.000** con cantidad 1231 (antes 1.231.000).
+- Se mantiene la cantidad genérica y el corpus de F1 en 100% (reserva y adversarios).
+- Pruebas: **224** (3 nuevas).
+- Próximo paso: **F7 — voz.**
+
 ### 2026-12-09 — F6.2, sesión 3: restauración
 
 - `restaurar_backup(id)` en el servidor: crea primero una copia manual del estado actual, reemplaza categorías, mensajes, gastos e historial en una sola transacción y deja el registro en `auditoria`.
@@ -476,8 +485,8 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 
 - Un mensaje formado solo por saludos o relleno (`Hola`, `Buenas tardes`, `Gracias`, `ok, listo`) devuelve **cero gastos** y no pide revisión.
 - Se mantiene el gasto con monto nulo cuando hay una cosa concreta: `filtro de aceite` y `revisar la bomba de agua`.
-- **Precio unitario implícito:** `a 29.000` después de una cantidad multiplica, igual que `c/u`.
-- **Cantidad genérica:** el número inicial ya no exige una unidad conocida. `Compré 1231 alfileres a mil pesos` → un gasto, cantidad 1231, total 1.231.000.
+- **Precio unitario implícito:** `a 29.000` después de una cantidad multiplica, igual que `c/u`. *(Sin efecto desde el 2026-12-10.)*
+- **Cantidad genérica:** el número inicial ya no exige una unidad conocida. `Compré 1231 alfileres a mil pesos` → un gasto, cantidad 1231, total 1.231.000. *(El total correcto es 1.000 desde el 2026-12-10.)*
 - El corpus de F1 sigue en 100% (reserva y adversarios).
 - Pruebas: **189** (13 nuevas).
 - Deuda anotada: cantidad escrita en palabras (`mil alfileres a 1000`).
