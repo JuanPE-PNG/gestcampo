@@ -125,13 +125,19 @@ Un mensaje compuesto solo por saludos, cortesías o relleno devuelve **cero gast
 
 La regla solo aplica cuando el mensaje **no trae ningún monto**. Una cosa concreta sin monto sigue creando su gasto pendiente (`filtro de aceite`, `revisar la bomba de agua`), y una cláusula sin monto dentro de un mensaje con montos sigue funcionando (`aceite 45.000 y filtro`).
 
-### 10.2 Cantidad y precio unitario implícito
+### 10.2 Cantidad y total
 
-- Una cantidad seguida de `a <monto>` se multiplica, igual que con `c/u`: `3 rollos a 29.000` → 87.000.
-- El número inicial puede acompañar a un sustantivo que no sea una unidad conocida: `1231 alfileres a mil pesos` → un solo gasto, cantidad 1231, total 1.231.000.
+- El número inicial puede acompañar a un sustantivo que no sea una unidad conocida: `1231 alfileres a mil pesos` → un solo gasto, cantidad 1231, total **1.000**.
+- **`a <monto>` es el total**, no el precio unitario: `12 galones de leche a 500 mil` → 500.000, no 6.000.000.
+- Solo se multiplica cuando el mensaje lo dice explícito con `c/u` o `cada uno`: `3 rollos a 29.000 c/u` → 87.000.
+- Regla del dueño (2026-12-10): ante la duda, **el total**. Un precio unitario mal leído se multiplica por la cantidad y rompe el día.
 
 **Límite conocido:** la cantidad escrita en palabras no se reconoce. `mil alfileres a 1000` sigue produciendo dos gastos. Queda anotado como deuda.
 
 ### 10.3 Regresión
 
 El corpus completo (197 casos) sigue en 100% en estructura, categorías y montos. Se agregaron 13 pruebas: 10 del parser (6 de mensajes sin gasto, 2 de cantidad × precio unitario y 2 de que lo concreto siga registrándose) y 3 de detección de montos (el caso nuevo y las dos comprobaciones de precio unitario).
+
+### 10.4 Corrección 2026-12-10
+
+La primera versión de §10.2 multiplicaba cuando el monto venía después de una `a`. Estaba mal: `12 galones de leche a 500 mil` daba 6.000.000. Ahora la multiplicación exige `c/u` o `cada uno`; la `a` solo separa la cantidad del total. Tres pruebas nuevas cubren el caso de los galones, el total con `a` y la multiplicación explícita.
