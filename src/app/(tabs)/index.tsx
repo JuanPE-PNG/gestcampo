@@ -17,7 +17,7 @@ import { EditorGasto } from '@/components/chat/editor-gasto';
 import { MensajeItem } from '@/components/chat/mensaje-item';
 import type { CambiosGasto } from '@/data/gastos-repositorio';
 import type { Categoria, Gasto, HistorialGasto, Mensaje } from '@/domain/types';
-import { enviarMensaje } from '@/services/captura';
+import { enviarMensaje, guardarNotaDeVoz } from '@/services/captura';
 import { cargarChat, iniciarChatNuevo } from '@/services/chat';
 import {
   anularGastoPorId,
@@ -126,6 +126,22 @@ export default function ChatScreen() {
       return true;
     } catch {
       setError('No se pudo guardar el mensaje. Intentá de nuevo.');
+      return false;
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const enviarAudio = async (uri: string): Promise<boolean> => {
+    setEnviando(true);
+    try {
+      const { mensaje } = await guardarNotaDeVoz(uri);
+      setMensajes((anteriores) => [mensaje, ...anteriores]);
+      setError(null);
+      void refrescar();
+      return true;
+    } catch {
+      setError('No se pudo guardar la nota de voz. Intentá de nuevo.');
       return false;
     } finally {
       setEnviando(false);
@@ -254,7 +270,11 @@ export default function ChatScreen() {
           />
         )}
 
-        <BarraEntrada onEnviar={enviar} enviando={enviando} />
+        <BarraEntrada
+          onEnviar={enviar}
+          onEnviarAudio={enviarAudio}
+          enviando={enviando}
+        />
 
         {seleccionado ? (
           <EditorGasto

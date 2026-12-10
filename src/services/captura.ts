@@ -64,3 +64,26 @@ export async function cargarMensajes(): Promise<Mensaje[]> {
   const db = await getDb();
   return listarMensajes(db);
 }
+
+/**
+ * Guarda una nota de voz ya grabada. Queda pendiente de transcripción: el
+ * texto llega en la sesión de voz y recién ahí se interpreta.
+ */
+export async function guardarNotaDeVoz(uri: string): Promise<ResultadoCaptura> {
+  const db = await getDb();
+  const deviceId = await obtenerDeviceId(db, () => Crypto.randomUUID());
+
+  const mensaje: Mensaje = {
+    id: Crypto.randomUUID(),
+    deviceId,
+    creadoEn: new Date().toISOString(),
+    tipo: 'audio',
+    texto: '',
+    audioUri: uri,
+    estadoParseo: 'pendiente',
+  };
+
+  await insertarMensaje(db, mensaje);
+
+  return { mensaje, gastos: [] };
+}
