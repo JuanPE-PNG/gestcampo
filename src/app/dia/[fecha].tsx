@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   StyleSheet,
@@ -13,6 +12,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EditorGasto } from '@/components/chat/editor-gasto';
 import { GastoDia } from '@/components/dias/gasto-dia';
+import { Aviso } from '@/components/ui/aviso';
+import { Boton } from '@/components/ui/boton';
+import { Cargando, EstadoVacio } from '@/components/ui/estado';
+import { Tarjeta } from '@/components/ui/tarjeta';
 import type { CambiosGasto } from '@/data/gastos-repositorio';
 import { formatearDia, formatearFechaLarga } from '@/domain/fechas';
 import { formatearMonto } from '@/domain/money';
@@ -29,7 +32,7 @@ import {
   editarGasto,
 } from '@/services/gastos';
 import { useSync } from '@/sync/SyncProvider';
-import { colors, fontSize, radius, spacing } from '@/theme/tokens';
+import { colors, fontSize, fontWeight, lineHeight, radius, spacing } from '@/theme/tokens';
 
 type Filtro = 'todos' | 'pendientes' | 'sin-monto' | 'anulados';
 
@@ -181,11 +184,17 @@ export default function DiaScreen() {
   if (!fechaDia) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.centro}>
-          <Text style={styles.vacioTitulo}>Día no válido</Text>
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.volverTexto}>Volver</Text>
-          </Pressable>
+        <EstadoVacio
+          icono="alert-circle-outline"
+          titulo="Día no válido"
+          texto="No pudimos leer la fecha. Volvé atrás y elegí un día de la lista."
+        />
+        <View style={styles.accionVolver}>
+          <Boton
+            titulo="Volver"
+            variante="secundario"
+            onPress={() => router.back()}
+          />
         </View>
       </SafeAreaView>
     );
@@ -202,46 +211,45 @@ export default function DiaScreen() {
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
         <View style={styles.titulos}>
-          <Text style={styles.titulo}>{formatearDia(fechaDia)}</Text>
+          <Text accessibilityRole="header" style={styles.titulo}>
+            {formatearDia(fechaDia)}
+          </Text>
           <Text style={styles.subtitulo}>{formatearFechaLarga(fechaDia)}</Text>
         </View>
       </View>
 
       {cargando ? (
-        <View style={styles.centro}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <Cargando texto="Cargando el día…" />
       ) : (
         <>
-          <View style={styles.resumen}>
+          <Tarjeta estilo={styles.resumen}>
             <Text style={styles.resumenLabel}>Total del día</Text>
-            <Text style={styles.resumenMonto}>{formatearMonto(total)}</Text>
+            <Text
+              accessible
+              accessibilityLabel={`Total del día: ${formatearMonto(total)}`}
+              style={styles.resumenMonto}>
+              {formatearMonto(total)}
+            </Text>
             <Text style={styles.resumenDetalle}>
               {gastos.length} {gastos.length === 1 ? 'gasto' : 'gastos'} ·{' '}
               {pendientes} sin revisar
             </Text>
 
             {pendientes > 0 ? (
-              <Pressable
+              <Boton
+                titulo="Marcar día como revisado"
+                icono="checkmark-done"
+                cargando={guardando}
+                deshabilitado={guardando}
                 onPress={revisarDia}
-                disabled={guardando}
-                accessibilityRole="button"
-                style={styles.botonDia}>
-                <Ionicons
-                  name="checkmark-done"
-                  size={18}
-                  color={colors.onPrimary}
-                />
-                <Text style={styles.botonDiaTexto}>
-                  Marcar día como revisado
-                </Text>
-              </Pressable>
+                estilo={styles.botonDia}
+              />
             ) : null}
-          </View>
+          </Tarjeta>
 
           {error ? (
-            <View style={styles.error}>
-              <Text style={styles.errorTexto}>{error}</Text>
+            <View style={styles.banner}>
+              <Aviso tipo="error" texto={error} />
             </View>
           ) : null}
 
@@ -252,6 +260,9 @@ export default function DiaScreen() {
                 <Pressable
                   key={opcion.id}
                   onPress={() => setFiltro(opcion.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: activo }}
+                  accessibilityLabel={`Filtrar: ${opcion.nombre}`}
                   style={[styles.chip, activo && styles.chipActivo]}>
                   <Text
                     style={[
@@ -278,12 +289,11 @@ export default function DiaScreen() {
             )}
             contentContainerStyle={styles.lista}
             ListEmptyComponent={
-              <View style={styles.centro}>
-                <Text style={styles.vacioTitulo}>No hay gastos acá</Text>
-                <Text style={styles.vacioTexto}>
-                  Probá con otro filtro o anotá un gasto nuevo.
-                </Text>
-              </View>
+              <EstadoVacio
+                icono="receipt-outline"
+                titulo="No hay gastos acá"
+                texto="Probá con otro filtro o anotá un gasto nuevo."
+              />
             }
           />
         </>
@@ -324,12 +334,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  volverTexto: {
-    color: colors.primary,
-    fontSize: fontSize.body,
-    fontWeight: '700',
-    marginTop: spacing.sm,
-  },
   titulos: {
     flex: 1,
     gap: 2,
@@ -337,7 +341,8 @@ const styles = StyleSheet.create({
   titulo: {
     color: colors.text,
     fontSize: fontSize.title,
-    fontWeight: '700',
+    lineHeight: lineHeight.title,
+    fontWeight: fontWeight.bold,
   },
   subtitulo: {
     color: colors.textMuted,
@@ -346,22 +351,18 @@ const styles = StyleSheet.create({
   resumen: {
     marginHorizontal: spacing.lg,
     padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
     gap: 2,
   },
   resumenLabel: {
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
     textTransform: 'uppercase',
   },
   resumenMonto: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   resumenDetalle: {
     color: colors.textMuted,
@@ -369,18 +370,14 @@ const styles = StyleSheet.create({
   },
   botonDia: {
     marginTop: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
   },
-  botonDiaTexto: {
-    color: colors.onPrimary,
-    fontSize: 14,
-    fontWeight: '700',
+  banner: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+  },
+  accionVolver: {
+    marginHorizontal: spacing.xl,
+    marginBottom: spacing.xl,
   },
   filtros: {
     flexDirection: 'row',
@@ -390,9 +387,11 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
   },
   chip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
@@ -404,7 +403,7 @@ const styles = StyleSheet.create({
   chipTexto: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: fontWeight.medium,
   },
   chipTextoActivo: {
     color: colors.onPrimary,
@@ -413,34 +412,5 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
     flexGrow: 1,
-  },
-  error: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: '#FDE8E8',
-  },
-  errorTexto: {
-    color: colors.danger,
-    fontSize: 13,
-  },
-  centro: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.xxl,
-  },
-  vacioTitulo: {
-    color: colors.text,
-    fontSize: fontSize.subtitle,
-    fontWeight: '600',
-  },
-  vacioTexto: {
-    color: colors.textMuted,
-    fontSize: fontSize.body,
-    lineHeight: 22,
-    textAlign: 'center',
   },
 });

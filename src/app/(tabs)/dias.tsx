@@ -1,37 +1,63 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Aviso } from '@/components/ui/aviso';
+import { Cargando, Encabezado, EstadoVacio } from '@/components/ui/estado';
+import { Tarjeta } from '@/components/ui/tarjeta';
 import { formatearDia } from '@/domain/fechas';
 import { formatearMonto } from '@/domain/money';
 import type { DiaResumen } from '@/domain/types';
 import { cargarDias } from '@/services/dias';
-import { colors, fontSize, radius, spacing } from '@/theme/tokens';
+import {
+  colors,
+  elevation,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  radius,
+  spacing,
+} from '@/theme/tokens';
 
-type Tono = 'warning' | 'danger' | 'muted';
+type Tono = 'aviso' | 'error' | 'neutro';
 
-const COLORES_BADGE: Record<Tono, { fondo: string; texto: string }> = {
-  warning: { fondo: '#FEF3C7', texto: '#92400E' },
-  danger: { fondo: '#FDE8E8', texto: '#B91C1C' },
-  muted: { fondo: '#EEF1F4', texto: '#5B6670' },
+const BADGES: Record<Tono, { fondo: string; texto: string }> = {
+  aviso: { fondo: colors.warningSurface, texto: colors.warning },
+  error: { fondo: colors.dangerSurface, texto: colors.danger },
+  neutro: { fondo: colors.primarySoft, texto: colors.primary },
 };
 
 function Badge({ texto, tono }: { texto: string; tono: Tono }) {
-  const colores = COLORES_BADGE[tono];
+  const colores = BADGES[tono];
+
   return (
     <View style={[styles.badge, { backgroundColor: colores.fondo }]}>
-      <Text style={[styles.badgeTexto, { color: colores.texto }]}>{texto}</Text>
+      <Text style={[styles.badgeTexto, { color: colores.texto }]}>
+        {texto}
+      </Text>
     </View>
   );
+}
+
+function resumenAccesible(dia: DiaResumen): string {
+  const partes = [
+    formatearDia(dia.fecha),
+    formatearMonto(dia.totalMenor),
+    `${dia.cantidadGastos} ${dia.cantidadGastos === 1 ? 'gasto' : 'gastos'}`,
+  ];
+
+  if (dia.cantidadSinRevisar > 0) {
+    partes.push(`${dia.cantidadSinRevisar} sin revisar`);
+  }
+  if (dia.cantidadSinMonto > 0) {
+    partes.push(`${dia.cantidadSinMonto} sin monto`);
+  }
+  if (dia.cantidadAnulados > 0) {
+    partes.push(`${dia.cantidadAnulados} anulados`);
+  }
+
+  return partes.join(', ');
 }
 
 function FilaDia({ dia, onPress }: { dia: DiaResumen; onPress: () => void }) {
@@ -44,35 +70,41 @@ function FilaDia({ dia, onPress }: { dia: DiaResumen; onPress: () => void }) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Abrir ${formatearDia(dia.fecha)}`}
-      style={styles.tarjeta}>
-      <View style={styles.filaSuperior}>
-        <View style={styles.izquierda}>
-          <Text style={styles.fecha}>{formatearDia(dia.fecha)}</Text>
-          <Text style={styles.cantidad}>
-            {dia.cantidadGastos}{' '}
-            {dia.cantidadGastos === 1 ? 'gasto' : 'gastos'}
-          </Text>
+      accessibilityLabel={resumenAccesible(dia)}
+      accessibilityHint="Abre el detalle del día"
+      style={({ pressed }) => pressed && styles.presionado}>
+      <Tarjeta estilo={styles.tarjetaDia}>
+        <View style={styles.filaSuperior}>
+          <View style={styles.izquierda}>
+            <Text style={styles.fecha}>{formatearDia(dia.fecha)}</Text>
+            <Text style={styles.cantidad}>
+              {dia.cantidadGastos}{' '}
+              {dia.cantidadGastos === 1 ? 'gasto' : 'gastos'}
+            </Text>
+          </View>
+          <Text style={styles.total}>{formatearMonto(dia.totalMenor)}</Text>
         </View>
-        <Text style={styles.total}>{formatearMonto(dia.totalMenor)}</Text>
-      </View>
 
-      {hayBadges ? (
-        <View style={styles.badges}>
-          {dia.cantidadSinRevisar > 0 ? (
-            <Badge
-              texto={`${dia.cantidadSinRevisar} sin revisar`}
-              tono="warning"
-            />
-          ) : null}
-          {dia.cantidadSinMonto > 0 ? (
-            <Badge texto={`${dia.cantidadSinMonto} sin monto`} tono="danger" />
-          ) : null}
-          {dia.cantidadAnulados > 0 ? (
-            <Badge texto={`${dia.cantidadAnulados} anulados`} tono="muted" />
-          ) : null}
-        </View>
-      ) : null}
+        {hayBadges ? (
+          <View style={styles.badges}>
+            {dia.cantidadSinRevisar > 0 ? (
+              <Badge
+                texto={`${dia.cantidadSinRevisar} sin revisar`}
+                tono="aviso"
+              />
+            ) : null}
+            {dia.cantidadSinMonto > 0 ? (
+              <Badge
+                texto={`${dia.cantidadSinMonto} sin monto`}
+                tono="error"
+              />
+            ) : null}
+            {dia.cantidadAnulados > 0 ? (
+              <Badge texto={`${dia.cantidadAnulados} anulados`} tono="neutro" />
+            ) : null}
+          </View>
+        ) : null}
+      </Tarjeta>
     </Pressable>
   );
 }
@@ -82,27 +114,22 @@ export default function DiasScreen() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const cargar = useCallback(async () => {
+    try {
+      const resumenes = await cargarDias();
+      setDias(resumenes);
+      setError(null);
+    } catch {
+      setError('No se pudieron cargar los días.');
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
-      let activo = true;
-
-      (async () => {
-        try {
-          const resumenes = await cargarDias();
-          if (!activo) return;
-          setDias(resumenes);
-          setError(null);
-        } catch {
-          if (activo) setError('No se pudieron cargar los días.');
-        } finally {
-          if (activo) setCargando(false);
-        }
-      })();
-
-      return () => {
-        activo = false;
-      };
-    }, []),
+      void cargar();
+    }, [cargar]),
   );
 
   const abrirDia = (fecha: string) => {
@@ -112,30 +139,30 @@ export default function DiasScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.encabezado}>
-        <Text style={styles.titulo}>Días</Text>
-        <Text style={styles.subtitulo}>
-          Cada fecha con lo que se gastó.
-        </Text>
+        <Encabezado
+          titulo="Días"
+          subtitulo="Cada fecha con lo que se gastó."
+        />
       </View>
 
       {error ? (
-        <View style={styles.error}>
-          <Text style={styles.errorTexto}>{error}</Text>
+        <View style={styles.banner}>
+          <Aviso
+            tipo="error"
+            texto={error}
+            accion={{ titulo: 'Reintentar', onPress: () => void cargar() }}
+          />
         </View>
       ) : null}
 
       {cargando ? (
-        <View style={styles.centro}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <Cargando texto="Cargando los días…" />
       ) : dias.length === 0 ? (
-        <View style={styles.centro}>
-          <Ionicons name="calendar-outline" size={44} color={colors.textMuted} />
-          <Text style={styles.vacioTitulo}>Todavía no hay días</Text>
-          <Text style={styles.vacioTexto}>
-            Anotá un gasto en el chat y aparecerá acá con su total.
-          </Text>
-        </View>
+        <EstadoVacio
+          icono="calendar-outline"
+          titulo="Todavía no hay días"
+          texto="Anotá un gasto en el chat y aparecerá acá con su total."
+        />
       ) : (
         <FlatList
           data={dias}
@@ -159,28 +186,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
-    gap: 2,
   },
-  titulo: {
-    color: colors.text,
-    fontSize: fontSize.title,
-    fontWeight: '700',
-  },
-  subtitulo: {
-    color: colors.textMuted,
-    fontSize: 13,
+  banner: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
   },
   lista: {
     padding: spacing.lg,
     gap: spacing.md,
   },
-  tarjeta: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+  presionado: {
+    opacity: 0.8,
+  },
+  tarjetaDia: {
     padding: spacing.lg,
     gap: spacing.md,
+    elevation: elevation.card,
   },
   filaSuperior: {
     flexDirection: 'row',
@@ -189,12 +210,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   izquierda: {
+    flex: 1,
     gap: 2,
   },
   fecha: {
     color: colors.text,
     fontSize: fontSize.subtitle,
-    fontWeight: '700',
+    lineHeight: lineHeight.subtitle,
+    fontWeight: fontWeight.bold,
   },
   cantidad: {
     color: colors.textMuted,
@@ -203,7 +226,8 @@ const styles = StyleSheet.create({
   total: {
     color: colors.text,
     fontSize: fontSize.subtitle,
-    fontWeight: '700',
+    lineHeight: lineHeight.subtitle,
+    fontWeight: fontWeight.bold,
   },
   badges: {
     flexDirection: 'row',
@@ -217,35 +241,6 @@ const styles = StyleSheet.create({
   },
   badgeTexto: {
     fontSize: 11,
-    fontWeight: '700',
-  },
-  error: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: '#FDE8E8',
-  },
-  errorTexto: {
-    color: colors.danger,
-    fontSize: 13,
-  },
-  centro: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.xxl,
-  },
-  vacioTitulo: {
-    color: colors.text,
-    fontSize: fontSize.subtitle,
-    fontWeight: '600',
-  },
-  vacioTexto: {
-    color: colors.textMuted,
-    fontSize: fontSize.body,
-    lineHeight: 22,
-    textAlign: 'center',
+    fontWeight: fontWeight.bold,
   },
 });

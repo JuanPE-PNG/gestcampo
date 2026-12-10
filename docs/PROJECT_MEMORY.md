@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F8 en curso — sesiones 1 y 2 hechas (sistema visual y chat); sigue Días
+> **Fase actual:** F8 en curso — sesiones 1 a 3 hechas (sistema visual, chat y días); sigue Informes
 > **Versión de la app:** 0.1.0
 
 ---
@@ -201,7 +201,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
 | F7 | Voz | **Completada** (queda prueba en dispositivo) |
-| F8 | UX/UI y accesibilidad | **En curso** (sesiones 1 y 2 hechas) |
+| F8 | UX/UI y accesibilidad | **En curso** (sesiones 1 a 3 hechas) |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
 Hitos usables: **M1** al terminar F2 (bloc de notas), **M2** al terminar F4 (registro completo), **M3** al terminar F5 (MVP con informes).
@@ -261,7 +261,7 @@ Sesiones:
 
 - [x] **Sesión 1. Sistema visual y componentes base.** Tokens definitivos (color, tipografía con alturas de línea, espaciado, sombras), contraste verificado con pruebas WCAG y componentes reutilizables: botón, tarjeta, fila de información, campo, aviso y estados. Aplicado a Ajustes y al encabezado común.
 - [x] **Sesión 2. Chat.** Separadores por día en la lista, selector de chats anteriores del mismo día con su historial, aviso de “estás viendo un chat anterior”, y estados de carga, vacío y error con componentes compartidos.
-- [ ] **Sesión 3. Días y detalle del día.** Totales, badges, filtros y edición con la misma identidad.
+- [x] **Sesión 3. Días y detalle del día.** Tarjetas de día con total y badges, resumen del día con botón de revisión, filtros accesibles y gastos con etiqueta completa para el lector de pantalla.
 - [ ] **Sesión 4. Informes, onboarding, háptica e ícono.** Vista previa, selector de período, onboarding de tres pasos, microinteracciones e identidad de app.
 - [ ] **Sesión 5. Accesibilidad y prueba de usabilidad.** Lectores de pantalla, tamaños de texto, objetivos táctiles y prueba con la persona real.
 
@@ -384,11 +384,12 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Reintento de transcripción desde la burbuja; una nota fallida queda guardada y no duplica gastos al reintentar.
 - Sistema visual con contraste verificado (WCAG) y componentes reutilizables: botón, tarjeta, campo, aviso y estados.
 - Chat con separadores por día, selector de chats anteriores del mismo día y su historial, y estados de carga/vacío/error unificados.
+- Días y detalle del día con tarjetas, badges, filtros accesibles y gastos anulados legibles (sin bajar el contraste).
 - `npm run verify` ejecuta typecheck, lint y tests (268 pruebas).
 
 **No existe todavía:**
 
-- Resto de F8: días, informes, onboarding, háptica e ícono (sesiones 3 a 5).
+- Resto de F8: informes, onboarding, háptica e ícono (sesiones 4 y 5).
 - Build de desarrollo y prueba de voz en dispositivo (F7).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
@@ -464,6 +465,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F8, sesión 3: días y detalle del día
+
+- Días: encabezado y estados compartidos, tarjetas con sombra, total y badges con los colores semánticos del tema. La tarjeta se lee completa en el lector de pantalla (fecha, total, gastos y pendientes).
+- Detalle: resumen con `Tarjeta`, botón “Marcar día como revisado” con el botón común y filtros con estado `selected` y 44 puntos de alto.
+- Los gastos anulados ya no se atenúan con opacidad (bajaba el contraste): usan fondo de error y texto tachado.
+- El botón “Revisar” de cada gasto tiene objetivo táctil de 48 puntos y etiqueta propia.
+- Pruebas: **268** (sin cambios; la sesión es de interfaz).
+- Próximo paso: sesión 4 — informes, onboarding, háptica e ícono.
 
 ### 2026-12-10 — F8, sesión 2: chat
 
