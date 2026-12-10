@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F8 en curso — sesiones 1 a 3 hechas (sistema visual, chat y días); sigue Informes
+> **Fase actual:** F8 en curso — sesiones 1 a 4 hechas (sistema visual, chat, días e informes); sigue onboarding
 > **Versión de la app:** 0.1.0
 
 ---
@@ -201,7 +201,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
 | F7 | Voz | **Completada** (queda prueba en dispositivo) |
-| F8 | UX/UI y accesibilidad | **En curso** (sesiones 1 a 3 hechas) |
+| F8 | UX/UI y accesibilidad | **En curso** (sesiones 1 a 4 hechas) |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
 Hitos usables: **M1** al terminar F2 (bloc de notas), **M2** al terminar F4 (registro completo), **M3** al terminar F5 (MVP con informes).
@@ -262,8 +262,9 @@ Sesiones:
 - [x] **Sesión 1. Sistema visual y componentes base.** Tokens definitivos (color, tipografía con alturas de línea, espaciado, sombras), contraste verificado con pruebas WCAG y componentes reutilizables: botón, tarjeta, fila de información, campo, aviso y estados. Aplicado a Ajustes y al encabezado común.
 - [x] **Sesión 2. Chat.** Separadores por día en la lista, selector de chats anteriores del mismo día con su historial, aviso de “estás viendo un chat anterior”, y estados de carga, vacío y error con componentes compartidos.
 - [x] **Sesión 3. Días y detalle del día.** Tarjetas de día con total y badges, resumen del día con botón de revisión, filtros accesibles y gastos con etiqueta completa para el lector de pantalla.
-- [ ] **Sesión 4. Informes, onboarding, háptica e ícono.** Vista previa, selector de período, onboarding de tres pasos, microinteracciones e identidad de app.
-- [ ] **Sesión 5. Accesibilidad y prueba de usabilidad.** Lectores de pantalla, tamaños de texto, objetivos táctiles y prueba con la persona real.
+- [x] **Sesión 4. Informes.** Selector de período accesible, campos de fecha con etiqueta, vista previa con total y grupos leídos completos, calidad del dato con avisos y botones de PDF y Excel compartidos.
+- [ ] **Sesión 5. Onboarding, háptica e ícono.** Tres pasos de bienvenida, microinteracciones con háptica, ícono y splash definitivos, y repaso final de accesibilidad.
+- [ ] **Sesión 6. Prueba de usabilidad.** Con la persona real, en el teléfono.
 
 F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 
@@ -385,11 +386,13 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Sistema visual con contraste verificado (WCAG) y componentes reutilizables: botón, tarjeta, campo, aviso y estados.
 - Chat con separadores por día, selector de chats anteriores del mismo día y su historial, y estados de carga/vacío/error unificados.
 - Días y detalle del día con tarjetas, badges, filtros accesibles y gastos anulados legibles (sin bajar el contraste).
+- Informes con selector accesible, campos con etiqueta, vista previa leída completa y botones de PDF y Excel unificados.
 - `npm run verify` ejecuta typecheck, lint y tests (268 pruebas).
 
 **No existe todavía:**
 
-- Resto de F8: informes, onboarding, háptica e ícono (sesiones 4 y 5).
+- Onboarding, háptica, ícono y splash definitivos (F8, sesión 5).
+- Prueba de usabilidad con la persona real (F8, sesión 6).
 - Build de desarrollo y prueba de voz en dispositivo (F7).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
@@ -465,6 +468,14 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F8, sesión 4: informes
+
+- Encabezado, campos de fecha (`Campo`), avisos y botones compartidos. Los chips de período tienen estado `selected` y 44 puntos.
+- La vista previa va en `Tarjeta`: total anunciado, grupos leídos como “Insumos: 45.000, 3 gastos, 60% del total”, calidad del dato con `Aviso` (aviso o éxito).
+- PDF y Excel usan el mismo botón, con estado de carga; la nota aclara que se generan sin internet.
+- Pruebas: **268** (sin cambios; sesión de interfaz).
+- Próximo paso: sesión 5 — onboarding, háptica e ícono.
 
 ### 2026-12-10 — F8, sesión 3: días y detalle del día
 
