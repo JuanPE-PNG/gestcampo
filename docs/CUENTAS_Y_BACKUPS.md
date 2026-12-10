@@ -70,8 +70,9 @@ La misma regla aplica a semanales y mensuales.
    - **Continuar con lo último** (sincronización normal).
    - **Restaurar una copia** concreta.
 4. Antes de restaurar se crea automáticamente una copia **manual** del estado actual.
-5. Se descarga la copia, se reemplaza la base local y se sincroniza.
-6. Queda registro en auditoría: quién, cuándo y desde qué copia.
+5. La restauración la aplica **el servidor**, en una sola transacción: reemplaza categorías, mensajes, gastos e historial por la foto elegida. Después el teléfono vacía su base local y vuelve a bajar todo con el sync.
+6. Queda registro en `auditoria`: cuenta, fecha, copia usada y copia previa.
+7. Los cambios que no se hayan sincronizado se pierden: la app lo advierte antes de confirmar.
 
 ## 6. Dispositivo
 
@@ -122,4 +123,5 @@ La misma regla aplica a semanales y mensuales.
 - Plantilla de informe actual como predeterminada; la personalizada queda en backlog.
 - **F6.2, sesión 1:** RPC `estado_suscripcion` aplicada en el servidor; licencia local guardada; bloqueo total al vencer; sección de suscripción en Ajustes. Las cuentas existentes quedaron activas por un año.
 - **F6.2, sesión 2:** tabla `backups` con RLS; funciones `crear_backup` y `crear_backup_manual`; snapshot JSON con hash SHA-256; retención 7 + 4 + 12 + 3 probada contra la base. La app pide la copia automática al sincronizar y muestra el listado en Ajustes.
-- **Pendiente:** restauración desde una copia.
+- **F6.2, sesión 3:** `restaurar_backup()` aplica la copia en una transacción, crea antes una copia manual y deja registro en `auditoria`. El teléfono vacía su base local y vuelve a bajar. Probado contra la base: los conteos quedaron idénticos.
+- **Pendiente:** prueba en dispositivo (bloqueo al vencer, copia manual y restauración).
