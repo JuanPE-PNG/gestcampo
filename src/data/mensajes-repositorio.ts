@@ -101,6 +101,56 @@ export async function listarMensajesDesde(
   return filas.map(aMensaje);
 }
 
+/**
+ * Mensajes de un segmento: `[desde, hasta)`. Si `hasta` es null, hasta ahora.
+ * Es lo que usa el selector de chats anteriores del mismo día.
+ */
+export async function listarMensajesEntre(
+  db: BaseDatos,
+  desde: string,
+  hasta: string | null,
+  limite = 500,
+): Promise<Mensaje[]> {
+  const filas = hasta
+    ? await db.getAllAsync<FilaMensaje>(
+        `SELECT ${COLUMNAS}
+         FROM mensajes
+         WHERE creado_en >= ? AND creado_en < ?
+         ORDER BY creado_en DESC, rowid DESC
+         LIMIT ?`,
+        [desde, hasta, limite],
+      )
+    : await db.getAllAsync<FilaMensaje>(
+        `SELECT ${COLUMNAS}
+         FROM mensajes
+         WHERE creado_en >= ?
+         ORDER BY creado_en DESC, rowid DESC
+         LIMIT ?`,
+        [desde, limite],
+      );
+
+  return filas.map(aMensaje);
+}
+
+/** Cantidad de mensajes de un segmento `[desde, hasta)`. */
+export async function contarMensajesEntre(
+  db: BaseDatos,
+  desde: string,
+  hasta: string | null,
+): Promise<number> {
+  const fila = hasta
+    ? await db.getFirstAsync<{ total: number }>(
+        'SELECT COUNT(*) AS total FROM mensajes WHERE creado_en >= ? AND creado_en < ?',
+        [desde, hasta],
+      )
+    : await db.getFirstAsync<{ total: number }>(
+        'SELECT COUNT(*) AS total FROM mensajes WHERE creado_en >= ?',
+        [desde],
+      );
+
+  return fila?.total ?? 0;
+}
+
 export async function contarMensajes(db: BaseDatos): Promise<number> {
   const fila = await db.getFirstAsync<{ total: number }>(
     'SELECT COUNT(*) AS total FROM mensajes',

@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F8 en curso — sesión 1 hecha (sistema visual y componentes); sigue el chat
+> **Fase actual:** F8 en curso — sesiones 1 y 2 hechas (sistema visual y chat); sigue Días
 > **Versión de la app:** 0.1.0
 
 ---
@@ -201,7 +201,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
 | F7 | Voz | **Completada** (queda prueba en dispositivo) |
-| F8 | UX/UI y accesibilidad | **En curso** (sesión 1 hecha) |
+| F8 | UX/UI y accesibilidad | **En curso** (sesiones 1 y 2 hechas) |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
 Hitos usables: **M1** al terminar F2 (bloc de notas), **M2** al terminar F4 (registro completo), **M3** al terminar F5 (MVP con informes).
@@ -260,7 +260,7 @@ Fase dedicada a que la app se vea y se sienta bien, **después** de F7 y **antes
 Sesiones:
 
 - [x] **Sesión 1. Sistema visual y componentes base.** Tokens definitivos (color, tipografía con alturas de línea, espaciado, sombras), contraste verificado con pruebas WCAG y componentes reutilizables: botón, tarjeta, fila de información, campo, aviso y estados. Aplicado a Ajustes y al encabezado común.
-- [ ] **Sesión 2. Chat.** Burbujas, agrupación por fecha, estados de envío, estados vacío/carga/error/sin conexión y selector de chats anteriores del mismo día.
+- [x] **Sesión 2. Chat.** Separadores por día en la lista, selector de chats anteriores del mismo día con su historial, aviso de “estás viendo un chat anterior”, y estados de carga, vacío y error con componentes compartidos.
 - [ ] **Sesión 3. Días y detalle del día.** Totales, badges, filtros y edición con la misma identidad.
 - [ ] **Sesión 4. Informes, onboarding, háptica e ícono.** Vista previa, selector de período, onboarding de tres pasos, microinteracciones e identidad de app.
 - [ ] **Sesión 5. Accesibilidad y prueba de usabilidad.** Lectores de pantalla, tamaños de texto, objetivos táctiles y prueba con la persona real.
@@ -383,11 +383,12 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Transcripción local de las notas con Whisper: el texto se interpreta igual que un mensaje escrito y genera los gastos. Funciona sin internet una vez descargado el modelo.
 - Reintento de transcripción desde la burbuja; una nota fallida queda guardada y no duplica gastos al reintentar.
 - Sistema visual con contraste verificado (WCAG) y componentes reutilizables: botón, tarjeta, campo, aviso y estados.
-- `npm run verify` ejecuta typecheck, lint y tests (262 pruebas).
+- Chat con separadores por día, selector de chats anteriores del mismo día y su historial, y estados de carga/vacío/error unificados.
+- `npm run verify` ejecuta typecheck, lint y tests (268 pruebas).
 
 **No existe todavía:**
 
-- Resto de F8: chat, días, informes, onboarding, háptica e ícono (sesiones 2 a 5).
+- Resto de F8: días, informes, onboarding, háptica e ícono (sesiones 3 a 5).
 - Build de desarrollo y prueba de voz en dispositivo (F7).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
@@ -424,6 +425,7 @@ npm run verify       # las tres anteriores, en orden
 - **Voz — rendimiento:** el modelo corre en CPU a 2 hilos. Falta medir cuánto tarda en el teléfono real y, si es lento, evaluar cuantización más chica o GPU.
 - **Voz — audio y servidor:** hoy solo se sincroniza la ruta local del audio (`audio_uri`) y la transcripción queda en el teléfono. En otro teléfono la nota no suena. Falta decidir si se sube a Storage.
 - **Voz — reintento:** resuelto. Desde la burbuja se puede reintentar; los gastos no se duplican y dos transcripciones de la misma nota no corren a la vez.
+- **Conectividad:** la app no detecta “sin conexión” porque funciona offline; el estado se comunica con la barra de sincronización. Si hace falta un aviso explícito, hay que sumar NetInfo.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** `eas.json` con perfil `development` (APK) y `expo-dev-client` instalado. Falta vincular el proyecto EAS y compilar.
@@ -462,6 +464,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F8, sesión 2: chat
+
+- Separadores de día en la lista del chat (“Hoy”, “Ayer”, fecha), calculados para la lista invertida.
+- **Selector de chats de hoy:** se guardan los inicios de cada segmento en `chat_segmentos`; el botón “Chats” abre un modal con hora y cantidad de mensajes.
+- Al elegir uno anterior se ven sus mensajes con un aviso y un botón “Volver al actual”; la barra de entrada se oculta para no escribir en un chat viejo.
+- Estados unificados: carga, vacío y error con `Cargando`, `EstadoVacio` y `Aviso`.
+- Pruebas: **268** (6 nuevas).
+- Próximo paso: sesión 3 — Días y detalle del día.
 
 ### 2026-12-10 — F8, sesión 1: sistema visual y componentes
 
