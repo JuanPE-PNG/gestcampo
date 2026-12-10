@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   KeyboardAvoidingView,
@@ -16,11 +15,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BarraEntrada } from '@/components/chat/barra-entrada';
 import { EditorGasto } from '@/components/chat/editor-gasto';
 import { MensajeItem } from '@/components/chat/mensaje-item';
+import { SelectorChats } from '@/components/chat/selector-chats';
+import { Aviso } from '@/components/ui/aviso';
+import { Cargando, EstadoVacio } from '@/components/ui/estado';
 import type { CambiosGasto } from '@/data/gastos-repositorio';
+import { itemsDeChat } from '@/domain/chat';
+import { formatearDia } from '@/domain/fechas';
 import type { Categoria, Gasto, HistorialGasto, Mensaje } from '@/domain/types';
 import { enviarMensaje, guardarNotaDeVoz } from '@/services/captura';
 import { procesarNotaDeVoz } from '@/services/voz';
-import { cargarChat, iniciarChatNuevo } from '@/services/chat';
+import {
+  cargarChat,
+  cargarMensajesDelSegmento,
+  cargarSegmentosDelDia,
+  iniciarChatNuevo,
+  type SegmentoChat,
+} from '@/services/chat';
 import {
   anularGastoPorId,
   cargarCategorias,
@@ -40,6 +50,13 @@ function agruparPorMensaje(gastos: Gasto[]): Record<string, Gasto[]> {
   return mapa;
 }
 
+function horaDe(iso: string): string {
+  const fecha = new Date(iso);
+  return `${String(fecha.getHours()).padStart(2, '0')}:${String(
+    fecha.getMinutes(),
+  ).padStart(2, '0')}`;
+}
+
 export default function ChatScreen() {
   const { refrescar } = useSync();
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -53,6 +70,9 @@ export default function ChatScreen() {
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [transcribiendo, setTranscribiendo] = useState<string[]>([]);
+  const [segmentos, setSegmentos] = useState<SegmentoChat[]>([]);
+  const [selectorAbierto, setSelectorAbierto] = useState(false);
+  const [segmentoVisto, setSegmentoVisto] = useState<SegmentoChat | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
@@ -71,6 +91,7 @@ export default function ChatScreen() {
           setMensajes(mensajesGuardados);
           setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
           setCategorias(categoriasGuardadas);
+          setSegmentoVisto(null);
           setError(null);
         } catch {
           if (activo) {
@@ -111,8 +132,50 @@ export default function ChatScreen() {
 
   const nuevoChat = async () => {
     await iniciarChatNuevo();
+    setSegmentoVisto(null);
     setMensajes([]);
     setGastosPorMensaje({});
+  };
+
+  const abrirSelector = async () => {
+    try {
+      setSegmentos(await cargarSegmentosDelDia());
+      setSelectorAbierto(true);
+    } catch {
+      setError('No se pudieron cargar los chats de hoy.');
+    }
+  };
+
+  const elegirSegmento = async (segmento: SegmentoChat) => {
+    setSelectorAbierto(false);
+
+    if (segmento.actual) {
+      setSegmentoVisto(null);
+      await reintentar();
+      return;
+    }
+
+    try {
+      setCargando(true);
+      const [delSegmento, gastosGuardados] = await Promise.all([
+        cargarMensajesDelSegmento(segmento),
+        cargarGastos(),
+      ]);
+
+      setMensajes(delSegmento);
+      setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
+      setSegmentoVisto(segmento);
+      setError(null);
+    } catch {
+      setError('No se pudo abrir ese chat.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const volverAlActual = () => {
+    setSegmentoVisto(null);
+    void reintentar();
   };
 
   const enviar = async (texto: string): Promise<boolean> => {
@@ -250,12 +313,16 @@ export default function ChatScreen() {
     }
   };
 
+  const items = itemsDeChat(mensajes);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <View style={styles.encabezado}>
           <View style={styles.titulos}>
-            <Text style={styles.titulo}>Chat</Text>
+            <Text accessibilityRole="header" style={styles.titulo}>
+              Chat
+            </Text>
             <Text style={styles.subtitulo}>
               Se guarda en el teléfono. Sin internet.
             </Text>
@@ -264,6 +331,14 @@ export default function ChatScreen() {
             {mensajes.length > 0 ? (
               <Text style={styles.contador}>{mensajes.length}</Text>
             ) : null}
+            <Pressable
+              onPress={abrirSelector}
+              accessibilityRole="button"
+              accessibilityLabel="Ver chats de hoy"
+              style={styles.botonNuevo}>
+              <Ionicons name="time-outline" size={16} color={colors.primary} />
+              <Text style={styles.botonNuevoTexto}>Chats</Text>
+            </Pressable>
             <Pressable
               onPress={nuevoChat}
               accessibilityRole="button"
@@ -277,58 +352,79 @@ export default function ChatScreen() {
 
         <SyncBar />
 
+        {segmentoVisto ? (
+          <View style={styles.banner}>
+            <Aviso
+              tipo="info"
+              texto={`Estás viendo el chat de ${horaDe(segmentoVisto.desde)}.`}
+              accion={{ titulo: 'Volver al actual', onPress: volverAlActual }}
+            />
+          </View>
+        ) : null}
+
         {error ? (
-          <View style={styles.error}>
-            <Text style={styles.errorTexto}>{error}</Text>
-            <Pressable onPress={reintentar} accessibilityRole="button">
-              <Text style={styles.reintentar}>Reintentar</Text>
-            </Pressable>
+          <View style={styles.banner}>
+            <Aviso
+              tipo="error"
+              texto={error}
+              accion={{ titulo: 'Reintentar', onPress: reintentar }}
+            />
           </View>
         ) : null}
 
         {cargando ? (
-          <View style={styles.centro}>
-            <ActivityIndicator color={colors.primary} />
-          </View>
+          <Cargando texto="Cargando el chat…" />
         ) : mensajes.length === 0 ? (
-          <View style={styles.centro}>
-            <Ionicons
-              name="chatbubbles-outline"
-              size={44}
-              color={colors.textMuted}
-            />
-            <Text style={styles.vacioTitulo}>Todavía no hay mensajes</Text>
-            <Text style={styles.vacioTexto}>
-              Escribí abajo lo que se gastó. Se guarda al instante, aunque no
-              haya señal.
-            </Text>
-          </View>
+          <EstadoVacio
+            icono="chatbubbles-outline"
+            titulo="Todavía no hay mensajes"
+            texto="Escribí abajo lo que se gastó. Se guarda al instante, aunque no haya señal."
+          />
         ) : (
           <FlatList
-            data={mensajes}
+            data={items}
             inverted
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <MensajeItem
-                mensaje={item}
-                gastos={gastosPorMensaje[item.id] ?? []}
-                transcribiendo={transcribiendo.includes(item.id)}
-                nombreCategoria={nombreCategoria}
-                onEditarGasto={abrirEditor}
-                onReintentarTranscripcion={() => {
-                  void transcribirEnSegundoPlano(item, true);
-                }}
-              />
-            )}
+            keyExtractor={(item) =>
+              item.tipo === 'mensaje' ? item.mensaje.id : `fecha-${item.fecha}`
+            }
+            renderItem={({ item }) =>
+              item.tipo === 'fecha' ? (
+                <View style={styles.separadorFechaCaja}>
+                  <Text style={styles.separadorFecha}>
+                    {formatearDia(item.fecha)}
+                  </Text>
+                </View>
+              ) : (
+                <MensajeItem
+                  mensaje={item.mensaje}
+                  gastos={gastosPorMensaje[item.mensaje.id] ?? []}
+                  transcribiendo={transcribiendo.includes(item.mensaje.id)}
+                  nombreCategoria={nombreCategoria}
+                  onEditarGasto={abrirEditor}
+                  onReintentarTranscripcion={() => {
+                    void transcribirEnSegundoPlano(item.mensaje, true);
+                  }}
+                />
+              )
+            }
             contentContainerStyle={styles.lista}
             keyboardShouldPersistTaps="handled"
           />
         )}
 
-        <BarraEntrada
-          onEnviar={enviar}
-          onEnviarAudio={enviarAudio}
-          enviando={enviando}
+        {segmentoVisto ? null : (
+          <BarraEntrada
+            onEnviar={enviar}
+            onEnviarAudio={enviarAudio}
+            enviando={enviando}
+          />
+        )}
+
+        <SelectorChats
+          visible={selectorAbierto}
+          segmentos={segmentos}
+          onCerrar={() => setSelectorAbierto(false)}
+          onElegir={elegirSegmento}
         />
 
         {seleccionado ? (
@@ -413,44 +509,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  error: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+  banner: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: '#FDE8E8',
   },
-  errorTexto: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: 13,
+  separadorFechaCaja: {
+    alignSelf: 'center',
+    backgroundColor: colors.background,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   },
-  reintentar: {
-    color: colors.danger,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  centro: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.xxl,
-  },
-  vacioTitulo: {
-    color: colors.text,
-    fontSize: fontSize.subtitle,
-    fontWeight: '600',
-  },
-  vacioTexto: {
+  separadorFecha: {
     color: colors.textMuted,
-    fontSize: fontSize.body,
-    lineHeight: 22,
-    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
   lista: {
     paddingHorizontal: spacing.lg,

@@ -4,9 +4,11 @@ import { crearBaseDePrueba } from './__tests__/base-sqlite';
 import { migrar } from './migraciones';
 import {
   contarMensajes,
+  contarMensajesEntre,
   insertarMensaje,
   listarMensajes,
   listarMensajesDesde,
+  listarMensajesEntre,
   marcarEstadoParseo,
 } from './mensajes-repositorio';
 import { listarPendientes } from './outbox-repositorio';
@@ -115,5 +117,53 @@ describe('repositorio de mensajes', () => {
 
     const lista = await listarMensajesDesde(db, '2026-01-10T10:30:00.000Z');
     expect(lista.map((mensaje) => mensaje.id)).toEqual(['b']);
+  });
+
+  it('lista los mensajes de un segmento [desde, hasta)', async () => {
+    const db = await baseDePrueba();
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'a', creadoEn: '2026-01-10T10:00:00.000Z' }),
+    );
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'b', creadoEn: '2026-01-10T10:30:00.000Z' }),
+    );
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'c', creadoEn: '2026-01-10T11:00:00.000Z' }),
+    );
+
+    const lista = await listarMensajesEntre(
+      db,
+      '2026-01-10T10:15:00.000Z',
+      '2026-01-10T10:45:00.000Z',
+    );
+
+    expect(lista.map((mensaje) => mensaje.id)).toEqual(['b']);
+  });
+
+  it('cuenta los mensajes de un segmento y del segmento abierto', async () => {
+    const db = await baseDePrueba();
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'a', creadoEn: '2026-01-10T10:00:00.000Z' }),
+    );
+    await insertarMensaje(
+      db,
+      crearMensaje({ id: 'b', creadoEn: '2026-01-10T11:00:00.000Z' }),
+    );
+
+    expect(
+      await contarMensajesEntre(
+        db,
+        '2026-01-10T09:00:00.000Z',
+        '2026-01-10T10:30:00.000Z',
+      ),
+    ).toBe(1);
+
+    expect(
+      await contarMensajesEntre(db, '2026-01-10T10:30:00.000Z', null),
+    ).toBe(1);
   });
 });
