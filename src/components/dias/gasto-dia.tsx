@@ -3,7 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatearMonto } from '@/domain/money';
 import type { Gasto } from '@/domain/types';
-import { colors, radius, spacing } from '@/theme/tokens';
+import {
+  colors,
+  fontWeight,
+  radius,
+  spacing,
+  touchTarget,
+} from '@/theme/tokens';
 
 type Props = {
   gasto: Gasto;
@@ -17,6 +23,19 @@ function horaLocal(iso: string): string {
   return `${String(fecha.getHours()).padStart(2, '0')}:${String(
     fecha.getMinutes(),
   ).padStart(2, '0')}`;
+}
+
+function etiquetaAccesible(gasto: Gasto, categoriaNombre: string): string {
+  const monto =
+    gasto.montoMenor === null ? 'sin monto' : formatearMonto(gasto.montoMenor);
+  const estado =
+    gasto.estadoCiclo === 'anulado'
+      ? 'anulado'
+      : gasto.estadoCiclo === 'revisado'
+        ? 'revisado'
+        : 'sin revisar';
+
+  return `${gasto.concepto || 'Sin concepto'}, ${monto}, ${categoriaNombre}, ${estado}`;
 }
 
 export function GastoDia({
@@ -36,8 +55,13 @@ export function GastoDia({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Editar gasto ${gasto.concepto}`}
-      style={[styles.tarjeta, anulado && styles.tarjetaAnulada]}>
+      accessibilityLabel={etiquetaAccesible(gasto, categoriaNombre)}
+      accessibilityHint="Abre el editor del gasto"
+      style={({ pressed }) => [
+        styles.tarjeta,
+        anulado && styles.tarjetaAnulada,
+        pressed && styles.presionado,
+      ]}>
       <View style={styles.izquierda}>
         <Text
           style={[styles.concepto, anulado && styles.tachado]}
@@ -77,7 +101,7 @@ export function GastoDia({
               onRevisar();
             }}
             accessibilityRole="button"
-            accessibilityLabel="Marcar como revisado"
+            accessibilityLabel={`Marcar ${gasto.concepto || 'el gasto'} como revisado`}
             style={styles.botonRevisar}>
             <Ionicons
               name="checkmark-circle-outline"
@@ -105,7 +129,11 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   tarjetaAnulada: {
-    opacity: 0.55,
+    backgroundColor: colors.dangerSurface,
+    borderColor: '#F3C4C4',
+  },
+  presionado: {
+    opacity: 0.8,
   },
   izquierda: {
     flex: 1,
@@ -114,7 +142,7 @@ const styles = StyleSheet.create({
   concepto: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: fontWeight.medium,
   },
   detalle: {
     color: colors.textMuted,
@@ -127,17 +155,17 @@ const styles = StyleSheet.create({
   monto: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   sinMonto: {
     color: colors.warning,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   estadoAnulado: {
     color: colors.danger,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   estadoFila: {
     flexDirection: 'row',
@@ -147,17 +175,20 @@ const styles = StyleSheet.create({
   estadoRevisado: {
     color: colors.success,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   botonRevisar: {
+    minHeight: touchTarget,
+    minWidth: touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
   },
   textoRevisar: {
     color: colors.primary,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   tachado: {
     textDecorationLine: 'line-through',
