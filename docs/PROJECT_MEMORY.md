@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F7 en curso — sesión 1 hecha (grabación de voz). Falta transcripción
+> **Fase actual:** F7 en curso — grabación y transcripción hechas. Falta cierre y build de desarrollo
 > **Versión de la app:** 0.1.0
 
 ---
@@ -200,7 +200,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F5 | Informes PDF + exportación Excel | **Completada** |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
-| F7 | Voz | **En curso** (sesión 1 hecha) |
+| F7 | Voz | **En curso** (sesiones 1 y 2 hechas) |
 | F8 | UX/UI y accesibilidad | Pendiente |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
@@ -320,9 +320,13 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] **Sesión 1.** Grabación de voz con `expo-audio` (incluido en Expo Go): botón de micrófono, barra de grabación con duración, tope de dos minutos, grabación mono a 16 kHz guardada en documentos y reproducción dentro de la burbuja.
 - [x] La nota se guarda como mensaje `audio` con `audio_uri` y queda `pendiente` de transcripción; todavía no genera gastos.
 - [x] 8 pruebas nuevas (232 en total).
-- [ ] **Sesión 2.** Transcripción a texto y envío al parser. **Falta elegir el motor.**
-- [ ] **Sesión 3.** Reintento, errores de red, prueba en dispositivo y cierre.
-- [ ] Decidir si el audio se sube al servidor (hoy solo se sincroniza la ruta local).
+- [x] **Sesión 2.** Transcripción local con Whisper (`whisper.rn`, modelo base multilingüe de 57 MB): descarga desde Ajustes, transcripción a texto, limpieza de ruido, envío al parser y gastos creados.
+- [x] El audio se graba en WAV 16 kHz mono, que es lo que Whisper decodifica. La transcripción se guarda aparte (`mensajes.transcripcion`) para no editar el mensaje.
+- [x] `expo-audio` se cambió a `AudioStream` para poder escribir WAV; el bundle Android sigue exportando.
+- [x] 6 pruebas nuevas (238 en total).
+- [ ] **Sesión 3.** Reintento de transcripción, errores de red y prueba en dispositivo.
+- [ ] Crear el build de desarrollo: `whisper.rn` es nativo y **no funciona en Expo Go**.
+- [ ] Decidir si el audio se sube al servidor (hoy solo se sincroniza la ruta local y la transcripción no sale del teléfono).
 
 Archivos creados en F1:
 
@@ -378,11 +382,13 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Backups del servidor: 7 diarios + 4 semanales + 12 mensuales + 3 manuales, con hash y rotación; listado y copia manual en Ajustes.
 - Restauración de una copia desde Ajustes: el servidor guarda el estado actual, aplica la copia en una transacción y deja auditoría; el teléfono vuelve a bajar todo.
 - Grabación de notas de voz desde el chat (micrófono, duración, tope de dos minutos) y reproducción en la burbuja.
-- `npm run verify` ejecuta typecheck, lint y tests (232 pruebas).
+- Transcripción local de las notas con Whisper: el texto se interpreta igual que un mensaje escrito y genera los gastos. Funciona sin internet una vez descargado el modelo.
+- `npm run verify` ejecuta typecheck, lint y tests (238 pruebas).
 
 **No existe todavía:**
 
-- Transcripción de voz (F7, sesión 2).
+- Reintento de transcripción y prueba en dispositivo de la voz (F7, sesión 3).
+- Build de desarrollo: la transcripción no funciona en Expo Go.
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
 **Comandos:**
@@ -413,8 +419,11 @@ npm run verify       # las tres anteriores, en orden
 - **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en una tabla privada del servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales. Se crean al sincronizar, no con un cron propio.
 - **Backups y sincronización:** sin sincronizar no hay copia nueva, porque el servidor solo ve lo sincronizado.
 - **Restauración y cambios sin subir:** al restaurar se descartan los cambios locales que no se habían sincronizado. La app lo advierte antes de confirmar.
-- **Voz — motor de transcripción:** sin decidir. Opciones: Whisper en el teléfono (offline, pesado, requiere development build), reconocimiento del sistema Android (liviano, offline solo si hay paquete de idioma) o transcripción en el servidor (mejor precisión, pero necesita red).
-- **Voz — audio y servidor:** hoy solo se sincroniza la ruta local del audio (`audio_uri`); el archivo no se sube. En otro teléfono la nota no suena. Falta decidir si se sube a Storage.
+- **Voz — motor de transcripción:** decidido: **Whisper local** (`whisper.rn`) con el modelo base multilingüe cuantizado (57 MB). Se descarga una vez y funciona sin internet.
+- **Voz — build de desarrollo:** obligatorio. `whisper.rn` es nativo y no existe en Expo Go; ahí se puede grabar pero no transcribir. Falta crear el build (EAS o `npx expo run:android`).
+- **Voz — rendimiento:** el modelo corre en CPU a 2 hilos. Falta medir cuánto tarda en el teléfono real y, si es lento, evaluar cuantización más chica o GPU.
+- **Voz — audio y servidor:** hoy solo se sincroniza la ruta local del audio (`audio_uri`) y la transcripción queda en el teléfono. En otro teléfono la nota no suena. Falta decidir si se sube a Storage.
+- **Voz — reintento:** una nota que falla queda `con_error` y no hay forma de reintentar desde la app todavía (sesión 3).
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** no hay proyecto ni perfil de build configurado.
@@ -453,6 +462,17 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F7, sesión 2: transcripción local con Whisper
+
+- Motor decidido: `whisper.rn` con el modelo base multilingüe cuantizado (`ggml-base-q5_1.bin`, 57 MB), corriendo en CPU.
+- Ajustes → Voz: estado del modelo, descarga con progreso y aviso de que funciona sin internet.
+- La grabación pasó a `AudioStream` + WAV 16 kHz mono, que es el formato que Whisper decodifica; el m4a anterior no servía.
+- Al guardar la nota se transcribe en segundo plano y el texto va al parser, igual que un mensaje escrito. Los gastos aparecen sin recargar la pantalla.
+- La transcripción se guarda en `mensajes.transcripcion` (migración local v6), no en el mensaje: el audio y el texto siguen inmutables y se puede reintentar.
+- Se limpian etiquetas de ruido y frases típicas de alucinación; si no queda nada útil, la nota queda `con_error`.
+- Pruebas: **238** (6 nuevas) y bundle Android exportado.
+- Pendiente: build de desarrollo (la transcripción no corre en Expo Go), reintento y prueba en teléfono.
 
 ### 2026-12-10 — F7, sesión 1: grabación de voz
 

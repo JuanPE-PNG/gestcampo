@@ -21,7 +21,18 @@ export function BurbujaMensaje({ mensaje }: Props) {
     <View style={styles.fila}>
       <View style={styles.burbuja}>
         {mensaje.tipo === 'audio' && mensaje.audioUri ? (
-          <AudioBurbuja uri={mensaje.audioUri} />
+          <>
+            <AudioBurbuja uri={mensaje.audioUri} />
+            {mensaje.transcripcion ? (
+              <Text style={styles.texto}>{mensaje.transcripcion}</Text>
+            ) : (
+              <Text style={styles.aviso}>
+                {mensaje.estadoParseo === 'con_error'
+                  ? 'No se pudo transcribir'
+                  : 'Transcribiendo…'}
+              </Text>
+            )}
+          </>
         ) : (
           <Text style={styles.texto}>{mensaje.texto}</Text>
         )}
@@ -48,6 +59,12 @@ const styles = StyleSheet.create({
     color: colors.onPrimary,
     fontSize: fontSize.body,
     lineHeight: 22,
+  },
+  aviso: {
+    color: colors.onPrimary,
+    fontSize: 12,
+    fontStyle: 'italic',
+    opacity: 0.8,
   },
   hora: {
     alignSelf: 'flex-end',

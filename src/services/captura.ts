@@ -33,6 +33,7 @@ export async function enviarMensaje(texto: string): Promise<ResultadoCaptura> {
     tipo: 'texto',
     texto: texto.trim(),
     audioUri: null,
+    transcripcion: null,
     estadoParseo: 'pendiente',
   };
 
@@ -80,6 +81,7 @@ export async function guardarNotaDeVoz(uri: string): Promise<ResultadoCaptura> {
     tipo: 'audio',
     texto: '',
     audioUri: uri,
+    transcripcion: null,
     estadoParseo: 'pendiente',
   };
 

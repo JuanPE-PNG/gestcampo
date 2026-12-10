@@ -165,6 +165,15 @@ const MIGRACIONES: Migracion[] = [
         ON outbox (estado, creado_en);
     `);
   },
+
+  async (db) => {
+    // F7: la transcripción de una nota de voz es una interpretación, no el
+    // mensaje. El audio y el texto original siguen inmutables; esto se puede
+    // volver a escribir si se reintenta la transcripción.
+    await db.execAsync(`
+      ALTER TABLE mensajes ADD COLUMN transcripcion TEXT;
+    `);
+  },
 ];
 
 export const VERSION_ESQUEMA = MIGRACIONES.length;
