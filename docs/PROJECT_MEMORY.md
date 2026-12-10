@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F8 en curso — sesiones 1 a 4 hechas (sistema visual, chat, días e informes); sigue onboarding
+> **Fase actual:** F8 en curso — sesiones 1 a 5 hechas; queda la prueba de usabilidad (sesión 6)
 > **Versión de la app:** 0.1.0
 
 ---
@@ -201,7 +201,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
 | F7 | Voz | **Completada** (queda prueba en dispositivo) |
-| F8 | UX/UI y accesibilidad | **En curso** (sesiones 1 a 4 hechas) |
+| F8 | UX/UI y accesibilidad | **En curso** (sesiones 1 a 5 hechas) |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
 Hitos usables: **M1** al terminar F2 (bloc de notas), **M2** al terminar F4 (registro completo), **M3** al terminar F5 (MVP con informes).
@@ -263,7 +263,7 @@ Sesiones:
 - [x] **Sesión 2. Chat.** Separadores por día en la lista, selector de chats anteriores del mismo día con su historial, aviso de “estás viendo un chat anterior”, y estados de carga, vacío y error con componentes compartidos.
 - [x] **Sesión 3. Días y detalle del día.** Tarjetas de día con total y badges, resumen del día con botón de revisión, filtros accesibles y gastos con etiqueta completa para el lector de pantalla.
 - [x] **Sesión 4. Informes.** Selector de período accesible, campos de fecha con etiqueta, vista previa con total y grupos leídos completos, calidad del dato con avisos y botones de PDF y Excel compartidos.
-- [ ] **Sesión 5. Onboarding, háptica e ícono.** Tres pasos de bienvenida, microinteracciones con háptica, ícono y splash definitivos, y repaso final de accesibilidad.
+- [x] **Sesión 5. Onboarding, háptica e ícono.** Bienvenida de tres pasos (una sola vez, después del login y debajo del bloqueo de suscripción), vibración corta al guardar y al revisar, ícono adaptativo, monocromo, splash y favicon nuevos generados por script, y repaso de objetivos táctiles.
 - [ ] **Sesión 6. Prueba de usabilidad.** Con la persona real, en el teléfono.
 
 F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
@@ -387,11 +387,11 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Chat con separadores por día, selector de chats anteriores del mismo día y su historial, y estados de carga/vacío/error unificados.
 - Días y detalle del día con tarjetas, badges, filtros accesibles y gastos anulados legibles (sin bajar el contraste).
 - Informes con selector accesible, campos con etiqueta, vista previa leída completa y botones de PDF y Excel unificados.
-- `npm run verify` ejecuta typecheck, lint y tests (268 pruebas).
+- Onboarding de tres pasos, una sola vez; vibración al guardar y al revisar; ícono, splash y favicon propios.
+- `npm run verify` ejecuta typecheck, lint y tests (271 pruebas).
 
 **No existe todavía:**
 
-- Onboarding, háptica, ícono y splash definitivos (F8, sesión 5).
 - Prueba de usabilidad con la persona real (F8, sesión 6).
 - Build de desarrollo y prueba de voz en dispositivo (F7).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
@@ -433,6 +433,8 @@ npm run verify       # las tres anteriores, en orden
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** `eas.json` con perfil `development` (APK) y `expo-dev-client` instalado. Falta vincular el proyecto EAS y compilar.
+- **Versiones de Expo:** `expo-doctor` marca que el proyecto está en 58.0.26 y el SDK espera 58.1.2 (y parches menores). No se actualizó para no cambiar el entorno antes de la prueba en dispositivo; conviene `npx expo install --fix` al preparar el build.
+- **Ícono:** generado por `scripts/generar-iconos.py` (libreta con tilde). Es una base sólida; si el dueño quiere otra marca, se cambia el script y se regenera todo.
 - **Voz:** falta elegir librería y confirmar que requiere development build.
 - **Datos de prueba:** se van a generar sintéticos; no se usan datos reales.
 - **Parser — cantidad en palabras:** `mil alfileres a 1000` todavía se lee como dos montos. Falta reconocer cantidades escritas en palabras (hoy solo dígitos).
@@ -468,6 +470,16 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F8, sesión 5: onboarding, háptica e ícono
+
+- Bienvenida de tres pasos con saltar, puntos de avance y botón “Empezar”. Se guarda en `meta` y no vuelve a aparecer; queda debajo del bloqueo de suscripción.
+- Háptica con `expo-haptics`: confirmación al guardar un mensaje o una nota, al revisar un gasto o el día y al crear o restaurar una copia; aviso cuando algo falla.
+- Ícono nuevo: libreta blanca con renglones y tilde sobre verde. Se generan `icon.png`, capas adaptativas (fondo, frente y monocromo), splash y favicon con `scripts/generar-iconos.py`.
+- Repaso de objetivos táctiles: botones “Chats”/“Nuevo”, editar/eliminar categoría y reproducir nota pasaron a 44–48 puntos.
+- `expo-doctor` encontró que faltaba `expo-asset` (peer de `expo-audio`): instalado para que el build de desarrollo no falle.
+- Pruebas: **271** (3 nuevas del contenido del onboarding).
+- Próximo paso: sesión 6 — prueba de usabilidad con la persona real.
 
 ### 2026-12-10 — F8, sesión 4: informes
 

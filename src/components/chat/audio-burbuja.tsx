@@ -59,9 +59,9 @@ const styles = StyleSheet.create({
     minWidth: 180,
   },
   boton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.onPrimary,
     alignItems: 'center',
     justifyContent: 'center',

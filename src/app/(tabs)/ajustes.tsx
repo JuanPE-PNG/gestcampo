@@ -42,6 +42,7 @@ import {
 } from '@/services/categorias';
 import { cargarCategorias } from '@/services/gastos';
 import { useSync } from '@/sync/SyncProvider';
+import { aviso, exito } from '@/lib/haptica';
 import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
 
 import { Aviso } from '@/components/ui/aviso';
@@ -204,8 +205,10 @@ export default function AjustesScreen() {
       await crearBackupManual();
       setBackups(await cargarBackups());
       setError(null);
+      exito();
     } catch {
       setError('No se pudo crear la copia. Revisá la conexión.');
+      aviso();
     } finally {
       setCreandoBackup(false);
     }
@@ -217,6 +220,7 @@ export default function AjustesScreen() {
       const resultado = await restaurarCopia(backup.id);
       const sincronizacion = await sincronizar();
       await recargar();
+      exito();
 
       if (!sincronizacion.ok) {
         Alert.alert(
@@ -234,6 +238,7 @@ export default function AjustesScreen() {
         'No se pudo restaurar',
         e instanceof Error ? e.message : 'Intentá de nuevo.',
       );
+      aviso();
     } finally {
       setRestaurando(null);
     }
@@ -767,8 +772,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   iconoBoton: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
