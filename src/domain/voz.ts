@@ -6,6 +6,8 @@
  * en componentes y servicios, porque dependen del micrófono y del sistema.
  */
 
+import type { Mensaje } from './types';
+
 /** Menos de medio segundo es un toque accidental. */
 export const DURACION_MINIMA_MS = 500;
 
@@ -90,6 +92,11 @@ export function transcripcionUtil(texto: string): boolean {
   return !ALUCINACIONES.some(
     (frase) => limpio === frase || limpio.startsWith(`${frase} `),
   );
+}
+
+/** ¿La nota todavía no tiene transcripción? */
+export function notaSinTranscribir(mensaje: Mensaje): boolean {
+  return mensaje.tipo === 'audio' && Boolean(mensaje.audioUri) && !mensaje.transcripcion;
 }
 
 /** Texto final a partir del resultado de Whisper. */

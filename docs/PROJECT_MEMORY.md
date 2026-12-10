@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F7 en curso — grabación y transcripción hechas. Falta cierre y build de desarrollo
+> **Fase actual:** F7 completada — queda el build de desarrollo y la prueba de voz en dispositivo
 > **Versión de la app:** 0.1.0
 
 ---
@@ -200,7 +200,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F5 | Informes PDF + exportación Excel | **Completada** |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
-| F7 | Voz | **En curso** (sesiones 1 y 2 hechas) |
+| F7 | Voz | **Completada** (queda prueba en dispositivo) |
 | F8 | UX/UI y accesibilidad | Pendiente |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
@@ -324,8 +324,9 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] El audio se graba en WAV 16 kHz mono, que es lo que Whisper decodifica. La transcripción se guarda aparte (`mensajes.transcripcion`) para no editar el mensaje.
 - [x] `expo-audio` se cambió a `AudioStream` para poder escribir WAV; el bundle Android sigue exportando.
 - [x] 6 pruebas nuevas (238 en total).
-- [ ] **Sesión 3.** Reintento de transcripción, errores de red y prueba en dispositivo.
-- [ ] Crear el build de desarrollo: `whisper.rn` es nativo y **no funciona en Expo Go**. Perfil `development` ya configurado; falta vincular EAS y compilar.
+- [x] **Sesión 3.** Reintento desde la burbuja, bloqueo de transcripciones simultáneas y gastos sin duplicar si se reintenta. La nota fallida queda `con_error` y no pierde el audio.
+- [x] 8 pruebas nuevas (246 en total).
+- [ ] Crear el build de desarrollo y probar la voz real: `whisper.rn` es nativo y **no funciona en Expo Go**. Perfil `development` ya configurado; falta vincular EAS y compilar.
 - [ ] Decidir si el audio se sube al servidor (hoy solo se sincroniza la ruta local y la transcripción no sale del teléfono).
 
 Archivos creados en F1:
@@ -383,12 +384,12 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Restauración de una copia desde Ajustes: el servidor guarda el estado actual, aplica la copia en una transacción y deja auditoría; el teléfono vuelve a bajar todo.
 - Grabación de notas de voz desde el chat (micrófono, duración, tope de dos minutos) y reproducción en la burbuja.
 - Transcripción local de las notas con Whisper: el texto se interpreta igual que un mensaje escrito y genera los gastos. Funciona sin internet una vez descargado el modelo.
-- `npm run verify` ejecuta typecheck, lint y tests (238 pruebas).
+- Reintento de transcripción desde la burbuja; una nota fallida queda guardada y no duplica gastos al reintentar.
+- `npm run verify` ejecuta typecheck, lint y tests (246 pruebas).
 
 **No existe todavía:**
 
-- Reintento de transcripción y prueba en dispositivo de la voz (F7, sesión 3).
-- Build de desarrollo: la transcripción no funciona en Expo Go.
+- Build de desarrollo y prueba de voz en dispositivo (F7).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
 **Comandos:**
@@ -423,7 +424,7 @@ npm run verify       # las tres anteriores, en orden
 - **Voz — build de desarrollo:** obligatorio. `whisper.rn` es nativo y no existe en Expo Go; ahí se puede grabar pero no transcribir. Falta crear el build (EAS o `npx expo run:android`).
 - **Voz — rendimiento:** el modelo corre en CPU a 2 hilos. Falta medir cuánto tarda en el teléfono real y, si es lento, evaluar cuantización más chica o GPU.
 - **Voz — audio y servidor:** hoy solo se sincroniza la ruta local del audio (`audio_uri`) y la transcripción queda en el teléfono. En otro teléfono la nota no suena. Falta decidir si se sube a Storage.
-- **Voz — reintento:** una nota que falla queda `con_error` y no hay forma de reintentar desde la app todavía (sesión 3).
+- **Voz — reintento:** resuelto. Desde la burbuja se puede reintentar; los gastos no se duplican y dos transcripciones de la misma nota no corren a la vez.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** `eas.json` con perfil `development` (APK) y `expo-dev-client` instalado. Falta vincular el proyecto EAS y compilar.
@@ -462,6 +463,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F7, sesión 3: reintento y cierre
+
+- La burbuja de una nota sin transcripción muestra **Reintentar**; al fallar se ve el motivo y la nota queda `con_error` sin perder el audio.
+- `procesarNotaDeVoz` es idempotente: si ya hay gastos del mensaje, no los vuelve a crear.
+- Un candado por mensaje evita dos transcripciones simultáneas de la misma nota.
+- La burbuja distingue **Transcribiendo…**, **Sin transcribir** y **No se pudo transcribir**.
+- Pruebas: **246** (8 nuevas), incluidas las del pipeline con base SQLite real y Whisper simulado.
+- **F7 completada.** Pendiente: build de desarrollo y prueba de voz en el teléfono.
 
 ### 2026-12-10 — F7, sesión 2: transcripción local con Whisper
 

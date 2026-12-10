@@ -9,19 +9,27 @@ import { RespuestaGastos } from './respuesta-gastos';
 type Props = {
   mensaje: Mensaje;
   gastos: Gasto[];
+  transcribiendo: boolean;
   nombreCategoria: (categoriaId: string | null) => string;
   onEditarGasto: (gasto: Gasto) => void;
+  onReintentarTranscripcion: () => void;
 };
 
 export function MensajeItem({
   mensaje,
   gastos,
+  transcribiendo,
   nombreCategoria,
   onEditarGasto,
+  onReintentarTranscripcion,
 }: Props) {
   return (
     <View style={styles.bloque}>
-      <BurbujaMensaje mensaje={mensaje} />
+      <BurbujaMensaje
+        mensaje={mensaje}
+        transcribiendo={transcribiendo}
+        onReintentar={onReintentarTranscripcion}
+      />
 
       {gastos.length > 0 ? (
         <RespuestaGastos
