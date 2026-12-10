@@ -1,17 +1,19 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Aviso } from '@/components/ui/aviso';
+import { Boton } from '@/components/ui/boton';
+import { Campo } from '@/components/ui/campo';
+import { Encabezado } from '@/components/ui/estado';
+import { Tarjeta } from '@/components/ui/tarjeta';
 import { fechaLocalHoy, formatearFechaLarga } from '@/domain/fechas';
 import type {
   GrupoInforme,
@@ -25,7 +27,13 @@ import {
   compartirExcel,
   generarExcelInforme,
 } from '@/services/excel';
-import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
+import {
+  colors,
+  fontWeight,
+  lineHeight,
+  radius,
+  spacing,
+} from '@/theme/tokens';
 
 const OPCIONES: { id: TipoPeriodo; nombre: string }[] = [
   { id: 'diario', nombre: 'Diario' },
@@ -57,8 +65,18 @@ function Grupo({
   total: number;
   conPorcentaje: boolean;
 }) {
+  const parte = porcentaje(total, grupo.totalMenor);
+
   return (
-    <View style={styles.grupo}>
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={`${grupo.nombre}: ${formatearMonto(grupo.totalMenor)}, ${
+        grupo.cantidad
+      } ${grupo.cantidad === 1 ? 'gasto' : 'gastos'}${
+        conPorcentaje ? `, ${parte}% del total` : ''
+      }`}
+      style={styles.grupo}>
       <View style={styles.grupoIzquierda}>
         <Text style={styles.grupoNombre} numberOfLines={1}>
           {grupo.nombre}
@@ -70,9 +88,7 @@ function Grupo({
       <View style={styles.grupoDerecha}>
         <Text style={styles.grupoMonto}>{formatearMonto(grupo.totalMenor)}</Text>
         {conPorcentaje ? (
-          <Text style={styles.grupoPorcentaje}>
-            {porcentaje(total, grupo.totalMenor)}%
-          </Text>
+          <Text style={styles.grupoPorcentaje}>{parte}%</Text>
         ) : null}
       </View>
     </View>
@@ -95,41 +111,47 @@ function VistaPrevia({
     problemas.push(`${informe.calidad.sinMonto} sin monto`);
   }
   if (informe.calidad.sinCategoria > 0) {
-    problemas.push(`${informe.calidad.sinCategoria} sin categoría`);
+    problemas.push(`${informe.calidad.sinCategoria} sin categorÃ­a`);
   }
   if (informe.calidad.sinRevisar > 0) {
     problemas.push(`${informe.calidad.sinRevisar} sin revisar`);
   }
 
   return (
-    <View style={styles.tarjeta}>
+    <Tarjeta estilo={styles.tarjetaInforme}>
       <Text style={styles.periodo}>
         {informe.desde === informe.hasta
           ? formatearFechaLarga(informe.desde)
           : `${formatearFechaLarga(informe.desde)} al ${formatearFechaLarga(informe.hasta)}`}
       </Text>
-      <Text style={styles.total}>{formatearMonto(informe.totalMenor)}</Text>
+      <Text
+        accessible
+        accessibilityLabel={`Total del perÃ­odo: ${formatearMonto(informe.totalMenor)}`}
+        style={styles.total}>
+        {formatearMonto(informe.totalMenor)}
+      </Text>
       <Text style={styles.detalle}>
         {informe.cantidadGastos}{' '}
-        {informe.cantidadGastos === 1 ? 'gasto' : 'gastos'} ·{' '}
+        {informe.cantidadGastos === 1 ? 'gasto' : 'gastos'} Â·{' '}
         {informe.cantidadAnulados} anulados
       </Text>
 
       {problemas.length > 0 ? (
-        <View style={styles.alerta}>
-          <Ionicons name="alert-circle-outline" size={16} color="#92400E" />
-          <Text style={styles.alertaTexto}>Revisar: {problemas.join(' · ')}</Text>
+        <View style={styles.avisoCalidad}>
+          <Aviso
+            tipo="aviso"
+            texto={`Revisar: ${problemas.join(' Â· ')}`}
+          />
         </View>
       ) : (
-        <View style={styles.ok}>
-          <Ionicons name="checkmark-circle" size={16} color={colors.success} />
-          <Text style={styles.okTexto}>Datos completos.</Text>
+        <View style={styles.avisoCalidad}>
+          <Aviso tipo="exito" texto="Datos completos." />
         </View>
       )}
 
-      <Text style={styles.seccion}>Por categoría</Text>
+      <Text style={styles.seccion}>Por categorÃ­a</Text>
       {informe.porCategoria.length === 0 ? (
-        <Text style={styles.vacio}>Sin gastos en el período.</Text>
+        <Text style={styles.vacio}>Sin gastos en el perÃ­odo.</Text>
       ) : (
         informe.porCategoria.map((grupo) => (
           <Grupo
@@ -155,35 +177,29 @@ function VistaPrevia({
         </>
       ) : null}
 
-      <Pressable
+      <Boton
+        titulo="Compartir PDF"
+        icono="share-outline"
+        cargando={generando}
+        deshabilitado={generando}
         onPress={onCompartir}
-        disabled={generando}
-        accessibilityRole="button"
-        style={[styles.botonCompartir, generando && styles.inactivo]}>
-        {generando ? (
-          <ActivityIndicator color={colors.onPrimary} />
-        ) : (
-          <>
-            <Ionicons name="share-outline" size={18} color={colors.onPrimary} />
-            <Text style={styles.botonCompartirTexto}>Compartir PDF</Text>
-          </>
-        )}
-      </Pressable>
+        estilo={styles.botonCompartir}
+      />
 
-      <Pressable
+      <Boton
+        titulo="Compartir Excel"
+        icono="grid-outline"
+        variante="secundario"
+        deshabilitado={generando}
         onPress={onExportarExcel}
-        disabled={generando}
-        accessibilityRole="button"
-        style={[styles.botonSecundario, generando && styles.inactivo]}>
-        <Ionicons name="grid-outline" size={18} color={colors.primary} />
-        <Text style={styles.botonSecundarioTexto}>Compartir Excel</Text>
-      </Pressable>
+        estilo={styles.botonExcel}
+      />
 
       <Text style={styles.nota}>
-        El PDF y el Excel se generan en el teléfono, sin internet, y se
+        El PDF y el Excel se generan en el telÃ©fono, sin internet, y se
         comparten con las aplicaciones que tengas instaladas.
       </Text>
-    </View>
+    </Tarjeta>
   );
 }
 
@@ -216,7 +232,7 @@ export default function InformesScreen() {
       setInforme(resultado);
     } catch {
       setInforme(null);
-      setError('No se pudo generar el informe. Revisá las fechas.');
+      setError('No se pudo generar el informe. RevisÃ¡ las fechas.');
     } finally {
       setGenerando(false);
     }
@@ -247,7 +263,7 @@ export default function InformesScreen() {
     } catch (error) {
       console.error('Error compartiendo PDF:', error);
       setError(
-        `El PDF se generó, pero no se pudo compartir: ${mensajeDeError(error)}`,
+        `El PDF se generÃ³, pero no se pudo compartir: ${mensajeDeError(error)}`,
       );
       Alert.alert('No se pudo compartir el PDF', mensajeDeError(error));
     } finally {
@@ -280,7 +296,7 @@ export default function InformesScreen() {
     } catch (error) {
       console.error('Error compartiendo Excel:', error);
       setError(
-        `El Excel se generó, pero no se pudo compartir: ${mensajeDeError(error)}`,
+        `El Excel se generÃ³, pero no se pudo compartir: ${mensajeDeError(error)}`,
       );
       Alert.alert('No se pudo compartir el Excel', mensajeDeError(error));
     } finally {
@@ -293,12 +309,12 @@ export default function InformesScreen() {
       <ScrollView
         contentContainerStyle={styles.contenido}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.titulo}>Informes</Text>
-        <Text style={styles.subtitulo}>
-          Totales del período, listos para compartir en PDF.
-        </Text>
+        <Encabezado
+          titulo="Informes"
+          subtitulo="Totales del perÃ­odo, listos para compartir en PDF."
+        />
 
-        <Text style={styles.seccion}>Período</Text>
+        <Text style={styles.seccion}>PerÃ­odo</Text>
         <View style={styles.chips}>
           {OPCIONES.map((opcion) => {
             const activa = tipo === opcion.id;
@@ -306,6 +322,9 @@ export default function InformesScreen() {
               <Pressable
                 key={opcion.id}
                 onPress={() => cambiarTipo(opcion.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activa }}
+                accessibilityLabel={`PerÃ­odo ${opcion.nombre}`}
                 style={[styles.chip, activa && styles.chipActivo]}>
                 <Text
                   style={[styles.chipTexto, activa && styles.chipTextoActivo]}>
@@ -317,58 +336,52 @@ export default function InformesScreen() {
         </View>
 
         {tipo === 'personalizado' ? (
-          <>
-            <Text style={styles.label}>Desde</Text>
-            <TextInput
+          <View style={styles.fechas}>
+            <Campo
+              etiqueta="Desde"
               value={desde}
               onChangeText={setDesde}
               placeholder="AAAA-MM-DD"
-              placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
-              style={styles.entrada}
+              autoCorrect={false}
+              maxLength={10}
               editable={!generando}
             />
-            <Text style={styles.label}>Hasta</Text>
-            <TextInput
+            <Campo
+              etiqueta="Hasta"
               value={hasta}
               onChangeText={setHasta}
               placeholder="AAAA-MM-DD"
-              placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
-              style={styles.entrada}
+              autoCorrect={false}
+              maxLength={10}
               editable={!generando}
             />
-          </>
+          </View>
         ) : (
-          <>
-            <Text style={styles.label}>Fecha de referencia</Text>
-            <TextInput
-              value={referencia}
-              onChangeText={setReferencia}
-              placeholder="AAAA-MM-DD"
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              style={styles.entrada}
-              editable={!generando}
-            />
-          </>
+          <Campo
+            etiqueta="Fecha de referencia"
+            value={referencia}
+            onChangeText={setReferencia}
+            placeholder="AAAA-MM-DD"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={10}
+            editable={!generando}
+          />
         )}
 
-        <Pressable
+        <Boton
+          titulo="Generar informe"
+          cargando={generando}
+          deshabilitado={generando}
           onPress={generar}
-          disabled={generando}
-          accessibilityRole="button"
-          style={[styles.botonGenerar, generando && styles.inactivo]}>
-          {generando ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Text style={styles.botonGenerarTexto}>Generar informe</Text>
-          )}
-        </Pressable>
+          estilo={styles.botonGenerar}
+        />
 
         {error ? (
-          <View style={styles.error}>
-            <Text style={styles.errorTexto}>{error}</Text>
+          <View style={styles.avisoError}>
+            <Aviso tipo="error" texto={error} />
           </View>
         ) : null}
 
@@ -395,21 +408,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
     gap: spacing.sm,
   },
-  titulo: {
-    color: colors.text,
-    fontSize: fontSize.title,
-    fontWeight: '700',
-  },
-  subtitulo: {
-    color: colors.textMuted,
-    fontSize: 13,
-    marginBottom: spacing.sm,
-  },
   seccion: {
     marginTop: spacing.lg,
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
     textTransform: 'uppercase',
   },
   chips: {
@@ -418,9 +421,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
@@ -432,59 +437,22 @@ const styles = StyleSheet.create({
   chipTexto: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: fontWeight.medium,
   },
   chipTextoActivo: {
     color: colors.onPrimary,
   },
-  label: {
-    marginTop: spacing.sm,
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  entrada: {
-    minHeight: touchTarget,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    color: colors.text,
-    fontSize: fontSize.body,
+  fechas: {
+    gap: spacing.sm,
   },
   botonGenerar: {
     marginTop: spacing.md,
-    minHeight: touchTarget,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  botonGenerarTexto: {
-    color: colors.onPrimary,
-    fontSize: fontSize.body,
-    fontWeight: '700',
+  avisoError: {
+    marginTop: spacing.sm,
   },
-  inactivo: {
-    opacity: 0.5,
-  },
-  error: {
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: '#FDE8E8',
-  },
-  errorTexto: {
-    color: colors.danger,
-    fontSize: 13,
-  },
-  tarjeta: {
+  tarjetaInforme: {
     marginTop: spacing.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
     padding: spacing.lg,
     gap: spacing.xs,
   },
@@ -495,36 +463,20 @@ const styles = StyleSheet.create({
   total: {
     color: colors.text,
     fontSize: 30,
-    fontWeight: '700',
+    lineHeight: lineHeight.display,
+    fontWeight: fontWeight.bold,
   },
   detalle: {
     color: colors.textMuted,
     fontSize: 13,
   },
-  alerta: {
+  avisoCalidad: {
     marginTop: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: '#FEF3C7',
-    borderRadius: radius.md,
-    padding: spacing.sm,
   },
-  alertaTexto: {
-    flex: 1,
-    color: '#92400E',
-    fontSize: 12,
-  },
-  ok: {
-    marginTop: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  okTexto: {
-    color: colors.success,
-    fontSize: 12,
-    fontWeight: '600',
+  vacio: {
+    color: colors.textMuted,
+    fontSize: 13,
+    paddingVertical: spacing.sm,
   },
   grupo: {
     flexDirection: 'row',
@@ -542,7 +494,7 @@ const styles = StyleSheet.create({
   grupoNombre: {
     color: colors.text,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: fontWeight.medium,
   },
   grupoCantidad: {
     color: colors.textMuted,
@@ -555,47 +507,17 @@ const styles = StyleSheet.create({
   grupoMonto: {
     color: colors.text,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   grupoPorcentaje: {
     color: colors.textMuted,
     fontSize: 11,
   },
-  vacio: {
-    color: colors.textMuted,
-    fontSize: 13,
-    paddingVertical: spacing.sm,
-  },
   botonCompartir: {
     marginTop: spacing.lg,
-    minHeight: touchTarget,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
   },
-  botonCompartirTexto: {
-    color: colors.onPrimary,
-    fontSize: fontSize.body,
-    fontWeight: '700',
-  },
-  botonSecundario: {
+  botonExcel: {
     marginTop: spacing.sm,
-    minHeight: touchTarget,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  botonSecundarioTexto: {
-    color: colors.primary,
-    fontSize: fontSize.body,
-    fontWeight: '700',
   },
   nota: {
     marginTop: spacing.sm,
