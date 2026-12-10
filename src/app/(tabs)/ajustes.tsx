@@ -19,8 +19,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { APP_NAME, MONEDA } from '@/config';
 import { useAuth } from '@/auth/AuthProvider';
 import { useDevice } from '@/device/DeviceProvider';
+import {
+  etiquetaNivel,
+  formatearBytes,
+  type BackupResumen,
+} from '@/domain/backups';
 import { formatearFechaLarga } from '@/domain/fechas';
 import type { Categoria } from '@/domain/types';
+import { cargarBackups, crearBackupManual } from '@/services/backups';
 import { useSuscripcion } from '@/suscripcion/SuscripcionProvider';
 import {
   crearCategoria,
@@ -72,11 +78,13 @@ export default function AjustesScreen() {
   const { pendientes, ultima, inicialHecha, sincronizando, sincronizar, refrescar } =
     useSync();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [backups, setBackups] = useState<BackupResumen[]>([]);
   const [nueva, setNueva] = useState('');
   const [editando, setEditando] = useState<Categoria | null>(null);
   const [nombreEditado, setNombreEditado] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [creandoBackup, setCreandoBackup] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const recargar = useCallback(async () => {
@@ -92,9 +100,13 @@ export default function AjustesScreen() {
 
       (async () => {
         try {
-          const lista = await cargarCategorias();
+          const [lista, copias] = await Promise.all([
+            cargarCategorias(),
+            cargarBackups().catch(() => [] as BackupResumen[]),
+          ]);
           if (!activo) return;
           setCategorias(lista);
+          setBackups(copias);
           setError(null);
         } catch {
           if (activo) setError('No se pudieron cargar las categorías.');
@@ -170,6 +182,19 @@ export default function AjustesScreen() {
     const resultado = await sincronizar();
     if (!resultado.ok && resultado.error) {
       Alert.alert('No se pudo sincronizar', resultado.error);
+    }
+  };
+
+  const crearCopiaManual = async () => {
+    setCreandoBackup(true);
+    try {
+      await crearBackupManual();
+      setBackups(await cargarBackups());
+      setError(null);
+    } catch {
+      setError('No se pudo crear la copia. Revisá la conexión.');
+    } finally {
+      setCreandoBackup(false);
     }
   };
 
@@ -315,6 +340,49 @@ export default function AjustesScreen() {
               <Ionicons name="refresh" size={16} color={colors.primary} />
             )}
             <Text style={styles.botonVerificarTexto}>Verificar suscripción</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.seccion}>Backups</Text>
+        <View style={styles.tarjeta}>
+          {backups.length === 0 ? (
+            <Text style={styles.ayudaBackup}>
+              Todavía no hay copias. Se crean solas al sincronizar.
+            </Text>
+          ) : (
+            backups.map((backup) => (
+              <View key={backup.id} style={styles.filaBackup}>
+                <View style={styles.datosBackup}>
+                  <Text style={styles.nivelBackup}>
+                    {etiquetaNivel(backup.nivel)}
+                  </Text>
+                  <Text style={styles.fechaBackup}>
+                    {new Date(backup.creadoEn).toLocaleString('es-CO')}
+                  </Text>
+                </View>
+                <Text style={styles.bytesBackup}>
+                  {formatearBytes(backup.bytes)}
+                </Text>
+              </View>
+            ))
+          )}
+
+          <Text style={styles.ayudaBackup}>
+            Se guardan 7 diarias, 4 semanales, 12 mensuales y 3 manuales. Solo
+            se crea una copia si los datos cambiaron.
+          </Text>
+
+          <Pressable
+            onPress={crearCopiaManual}
+            disabled={creandoBackup}
+            accessibilityRole="button"
+            style={styles.botonVerificar}>
+            {creandoBackup ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Ionicons name="save-outline" size={16} color={colors.primary} />
+            )}
+            <Text style={styles.botonVerificarTexto}>Crear copia manual</Text>
           </Pressable>
         </View>
 
@@ -639,6 +707,38 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 13,
     fontWeight: '700',
+  },
+  filaBackup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  datosBackup: {
+    flex: 1,
+    gap: 2,
+  },
+  nivelBackup: {
+    color: colors.text,
+    fontSize: fontSize.body,
+    fontWeight: '600',
+  },
+  fechaBackup: {
+    color: colors.textMuted,
+    fontSize: 12,
+  },
+  bytesBackup: {
+    color: colors.textMuted,
+    fontSize: 12,
+  },
+  ayudaBackup: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+    paddingVertical: spacing.sm,
   },
   botonSalirTexto: {
     color: colors.danger,

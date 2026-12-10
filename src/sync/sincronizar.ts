@@ -23,6 +23,7 @@ import { enTransaccion } from '@/data/transaccion';
 import { interpretarEstadoDispositivo } from '@/device/estado';
 import { NOMBRE_DISPOSITIVO } from '@/device/nombre';
 import { supabase } from '@/lib/supabase';
+import { crearBackupAutomatico } from '@/services/backups';
 
 const TABLAS: Record<EntidadSync, string> = {
   mensaje: 'mensajes',
@@ -222,6 +223,9 @@ export async function ejecutarSincronizacion(): Promise<ResultadoSincronizacion>
 
   const ultima = new Date().toISOString();
   await guardarMeta(db, 'ultima_sincronizacion', ultima);
+
+  // Foto del estado ya sincronizado. Es best-effort: si falla, no afecta.
+  await crearBackupAutomatico();
 
   return {
     enviadas,
