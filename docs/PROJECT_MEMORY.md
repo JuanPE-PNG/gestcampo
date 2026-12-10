@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F7 completada — queda el build de desarrollo y la prueba de voz en dispositivo
+> **Fase actual:** F8 en curso — sesión 1 hecha (sistema visual y componentes); sigue el chat
 > **Versión de la app:** 0.1.0
 
 ---
@@ -201,7 +201,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
 | F7 | Voz | **Completada** (queda prueba en dispositivo) |
-| F8 | UX/UI y accesibilidad | Pendiente |
+| F8 | UX/UI y accesibilidad | **En curso** (sesión 1 hecha) |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
 Hitos usables: **M1** al terminar F2 (bloc de notas), **M2** al terminar F4 (registro completo), **M3** al terminar F5 (MVP con informes).
@@ -257,16 +257,13 @@ Decisión: **parser por reglas, local, sin IA externa**. Los tres fallos adversa
 
 Fase dedicada a que la app se vea y se sienta bien, **después** de F7 y **antes** del endurecimiento y el piloto. Las decisiones de diseño se aplican de forma continua; F8 es la pasada de cierre.
 
-- Sistema visual definitivo: tipografía, color, espaciado, iconografía.
-- Chat: burbujas, agrupación por fecha, estados de envío.
-- Días, detalle del día, informes y ajustes con la misma identidad.
-- Microinteracciones: envío, confirmación, háptica.
-- Estados vacíos, de carga, de error y sin conexión.
-- **Selector de chats anteriores del mismo día**, con acceso al historial de mensajes.
-- Accesibilidad: contraste, tamaños, lectores de pantalla, objetivos táctiles.
-- Onboarding de tres pasos.
-- Ícono de app y splash definitivos.
-- Prueba de usabilidad con la persona real.
+Sesiones:
+
+- [x] **Sesión 1. Sistema visual y componentes base.** Tokens definitivos (color, tipografía con alturas de línea, espaciado, sombras), contraste verificado con pruebas WCAG y componentes reutilizables: botón, tarjeta, fila de información, campo, aviso y estados. Aplicado a Ajustes y al encabezado común.
+- [ ] **Sesión 2. Chat.** Burbujas, agrupación por fecha, estados de envío, estados vacío/carga/error/sin conexión y selector de chats anteriores del mismo día.
+- [ ] **Sesión 3. Días y detalle del día.** Totales, badges, filtros y edición con la misma identidad.
+- [ ] **Sesión 4. Informes, onboarding, háptica e ícono.** Vista previa, selector de período, onboarding de tres pasos, microinteracciones e identidad de app.
+- [ ] **Sesión 5. Accesibilidad y prueba de usabilidad.** Lectores de pantalla, tamaños de texto, objetivos táctiles y prueba con la persona real.
 
 F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 
@@ -385,10 +382,12 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Grabación de notas de voz desde el chat (micrófono, duración, tope de dos minutos) y reproducción en la burbuja.
 - Transcripción local de las notas con Whisper: el texto se interpreta igual que un mensaje escrito y genera los gastos. Funciona sin internet una vez descargado el modelo.
 - Reintento de transcripción desde la burbuja; una nota fallida queda guardada y no duplica gastos al reintentar.
-- `npm run verify` ejecuta typecheck, lint y tests (246 pruebas).
+- Sistema visual con contraste verificado (WCAG) y componentes reutilizables: botón, tarjeta, campo, aviso y estados.
+- `npm run verify` ejecuta typecheck, lint y tests (262 pruebas).
 
 **No existe todavía:**
 
+- Resto de F8: chat, días, informes, onboarding, háptica e ícono (sesiones 2 a 5).
 - Build de desarrollo y prueba de voz en dispositivo (F7).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
@@ -463,6 +462,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F8, sesión 1: sistema visual y componentes
+
+- Tokens definitivos: colores con variantes semánticas (`primarySoft`, `successSurface`, `warningSurface`, `dangerSurface`), borde de control `borderStrong`, alturas de línea, pesos y sombras.
+- Contraste WCAG verificado con pruebas: texto 16:1, secundario 5.4:1, sobre verde 9.1:1, errores 5.5:1, bordes de control 3.4:1. El verde de éxito se oscureció a `#166534` para pasar 4.5:1 sobre su fondo.
+- Componentes nuevos en `src/components/ui/`: `Boton` (4 variantes, carga y estado accesible), `Tarjeta`, `FilaInfo`, `Campo`, `Aviso` y `Encabezado`/`Cargando`/`EstadoVacio`.
+- Ajustes usa los componentes nuevos; el encabezado común también. Objetivos táctiles de 48 puntos y etiquetas de accesibilidad en las filas.
+- Pruebas: **262** (16 nuevas).
+- Próximo paso: sesión 2 — chat (burbujas, agrupación por fecha, estados y selector de chats del día).
 
 ### 2026-12-10 — F7, sesión 3: reintento y cierre
 
