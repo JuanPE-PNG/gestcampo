@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fontSize, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
+
+import { Encabezado } from './ui/estado';
 
 type ScreenProps = {
   title: string;
@@ -17,8 +19,7 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        <Encabezado titulo={title} subtitulo={subtitle} />
         <View style={styles.body}>{children}</View>
       </ScrollView>
     </SafeAreaView>
@@ -33,17 +34,6 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
-  },
-  title: {
-    color: colors.text,
-    fontSize: fontSize.title,
-    fontWeight: '700',
-  },
-  subtitle: {
-    marginTop: spacing.xs,
-    color: colors.textMuted,
-    fontSize: fontSize.body,
-    lineHeight: 22,
   },
   body: {
     marginTop: spacing.xl,

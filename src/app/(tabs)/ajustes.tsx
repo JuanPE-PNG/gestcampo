@@ -11,7 +11,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,14 +44,10 @@ import { cargarCategorias } from '@/services/gastos';
 import { useSync } from '@/sync/SyncProvider';
 import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
 
-function FilaInfo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return (
-    <View style={styles.filaInfo}>
-      <Text style={styles.etiquetaInfo}>{etiqueta}</Text>
-      <Text style={styles.valorInfo}>{valor}</Text>
-    </View>
-  );
-}
+import { Aviso } from '@/components/ui/aviso';
+import { Boton } from '@/components/ui/boton';
+import { Campo } from '@/components/ui/campo';
+import { FilaInfo } from '@/components/ui/tarjeta';
 
 function diasEnTexto(dias: number | null): string {
   if (dias === null) return '';
@@ -325,14 +320,12 @@ export default function AjustesScreen() {
       <ScrollView
         contentContainerStyle={styles.contenido}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.titulo}>Ajustes</Text>
+        <Text accessibilityRole="header" style={styles.titulo}>
+          Ajustes
+        </Text>
         <Text style={styles.subtitulo}>Categorías y configuración.</Text>
 
-        {error ? (
-          <View style={styles.error}>
-            <Text style={styles.errorTexto}>{error}</Text>
-          </View>
-        ) : null}
+        {error ? <Aviso tipo="error" texto={error} /> : null}
 
         <Text style={styles.seccion}>Dispositivo</Text>
         <View style={styles.tarjeta}>
@@ -348,15 +341,15 @@ export default function AjustesScreen() {
             }
           />
 
-          <Pressable
+          <Boton
+            titulo="Verificar de nuevo"
+            icono="refresh"
+            variante="fantasma"
             onPress={() => {
               void verificar();
             }}
-            accessibilityRole="button"
-            style={styles.botonVerificar}>
-            <Ionicons name="refresh" size={16} color={colors.primary} />
-            <Text style={styles.botonVerificarTexto}>Verificar de nuevo</Text>
-          </Pressable>
+            estilo={styles.botonEnTarjeta}
+          />
         </View>
 
         <Text style={styles.seccion}>Sincronización</Text>
@@ -374,18 +367,15 @@ export default function AjustesScreen() {
             valor={ultima ? new Date(ultima).toLocaleString('es-CO') : 'Nunca'}
           />
 
-          <Pressable
+          <Boton
+            titulo="Sincronizar ahora"
+            icono="sync"
+            variante="fantasma"
+            cargando={sincronizando}
+            deshabilitado={sincronizando}
             onPress={sincronizarAhora}
-            disabled={sincronizando}
-            accessibilityRole="button"
-            style={styles.botonVerificar}>
-            {sincronizando ? (
-              <ActivityIndicator color={colors.primary} />
-            ) : (
-              <Ionicons name="sync" size={16} color={colors.primary} />
-            )}
-            <Text style={styles.botonVerificarTexto}>Sincronizar ahora</Text>
-          </Pressable>
+            estilo={styles.botonEnTarjeta}
+          />
         </View>
 
         <Text style={styles.seccion}>Suscripción</Text>
@@ -403,20 +393,17 @@ export default function AjustesScreen() {
             valor={estadoSuscripcionTexto(suscripcion)}
           />
 
-          <Pressable
+          <Boton
+            titulo="Verificar suscripción"
+            icono="refresh"
+            variante="fantasma"
+            cargando={verificandoSuscripcion}
+            deshabilitado={verificandoSuscripcion}
             onPress={() => {
               void verificarSuscripcion();
             }}
-            disabled={verificandoSuscripcion}
-            accessibilityRole="button"
-            style={styles.botonVerificar}>
-            {verificandoSuscripcion ? (
-              <ActivityIndicator color={colors.primary} />
-            ) : (
-              <Ionicons name="refresh" size={16} color={colors.primary} />
-            )}
-            <Text style={styles.botonVerificarTexto}>Verificar suscripción</Text>
-          </Pressable>
+            estilo={styles.botonEnTarjeta}
+          />
         </View>
 
         <Text style={styles.seccion}>Backups</Text>
@@ -465,18 +452,17 @@ export default function AjustesScreen() {
             se crea una copia si los datos cambiaron.
           </Text>
 
-          <Pressable
+          <Boton
+            titulo={
+              creandoBackup ? 'Creando copia…' : 'Crear copia manual'
+            }
+            icono="save-outline"
+            variante="fantasma"
+            cargando={creandoBackup}
+            deshabilitado={creandoBackup}
             onPress={crearCopiaManual}
-            disabled={creandoBackup}
-            accessibilityRole="button"
-            style={styles.botonVerificar}>
-            {creandoBackup ? (
-              <ActivityIndicator color={colors.primary} />
-            ) : (
-              <Ionicons name="save-outline" size={16} color={colors.primary} />
-            )}
-            <Text style={styles.botonVerificarTexto}>Crear copia manual</Text>
-          </Pressable>
+            estilo={styles.botonEnTarjeta}
+          />
         </View>
 
         <Text style={styles.seccion}>Voz</Text>
@@ -501,26 +487,19 @@ export default function AjustesScreen() {
                 funciona sin internet. Hacelo con wifi.
               </Text>
 
-              <Pressable
-                onPress={descargarVoz}
-                disabled={descargandoModelo}
-                accessibilityRole="button"
-                style={styles.botonVerificar}>
-                {descargandoModelo ? (
-                  <ActivityIndicator color={colors.primary} />
-                ) : (
-                  <Ionicons
-                    name="cloud-download-outline"
-                    size={16}
-                    color={colors.primary}
-                  />
-                )}
-                <Text style={styles.botonVerificarTexto}>
-                  {descargandoModelo
+              <Boton
+                titulo={
+                  descargandoModelo
                     ? `Descargando ${Math.round(progresoModelo * 100)}%`
-                    : 'Descargar modelo de voz'}
-                </Text>
-              </Pressable>
+                    : 'Descargar modelo de voz'
+                }
+                icono="cloud-download-outline"
+                variante="fantasma"
+                cargando={descargandoModelo}
+                deshabilitado={descargandoModelo}
+                onPress={descargarVoz}
+                estilo={styles.botonEnTarjeta}
+              />
             </>
           )}
 
@@ -612,15 +591,15 @@ export default function AjustesScreen() {
             </View>
 
             <View style={styles.agregar}>
-              <TextInput
+              <Campo
                 value={nueva}
                 onChangeText={setNueva}
                 placeholder="Nueva categoría"
-                placeholderTextColor={colors.textMuted}
-                style={styles.entrada}
                 maxLength={40}
                 editable={!guardando}
                 onSubmitEditing={crear}
+                estilo={styles.campoAgregar}
+                accessibilityLabel="Nueva categoría"
               />
               <Pressable
                 onPress={crear}
@@ -668,31 +647,32 @@ export default function AjustesScreen() {
             onPress={() => setEditando(null)}
           />
           <View style={styles.modal}>
-            <Text style={styles.modalTitulo}>Renombrar categoría</Text>
-            <TextInput
+            <Text accessibilityRole="header" style={styles.modalTitulo}>
+              Renombrar categoría
+            </Text>
+            <Campo
               value={nombreEditado}
               onChangeText={setNombreEditado}
-              style={styles.entrada}
               maxLength={40}
               autoFocus
               editable={!guardando}
+              accessibilityLabel="Nuevo nombre de la categoría"
             />
             <View style={styles.modalAcciones}>
-              <Pressable
+              <Boton
+                titulo="Cancelar"
+                variante="secundario"
                 onPress={() => setEditando(null)}
-                style={[styles.botonModal, styles.botonCancelar]}>
-                <Text style={styles.botonCancelarTexto}>Cancelar</Text>
-              </Pressable>
-              <Pressable
+                estilo={styles.botonModal}
+              />
+              <Boton
+                titulo="Guardar"
+                variante="primario"
+                cargando={guardando}
+                deshabilitado={guardando}
                 onPress={guardarNombre}
-                disabled={guardando}
-                style={[styles.botonModal, styles.botonGuardar]}>
-                {guardando ? (
-                  <ActivityIndicator color={colors.onPrimary} />
-                ) : (
-                  <Text style={styles.botonGuardarTexto}>Guardar</Text>
-                )}
-              </Pressable>
+                estilo={styles.botonModal}
+              />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -714,6 +694,7 @@ const styles = StyleSheet.create({
   titulo: {
     color: colors.text,
     fontSize: fontSize.title,
+    lineHeight: 30,
     fontWeight: '700',
   },
   subtitulo: {
@@ -734,6 +715,20 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
+    elevation: 1,
+    shadowColor: '#000000',
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  botonEnTarjeta: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    borderRadius: 0,
+    minHeight: touchTarget,
+  },
+  campoAgregar: {
+    flex: 1,
   },
   filaCategoria: {
     flexDirection: 'row',
@@ -781,17 +776,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     marginTop: spacing.sm,
-  },
-  entrada: {
-    flex: 1,
-    minHeight: touchTarget,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    color: colors.text,
-    fontSize: fontSize.body,
+    alignItems: 'flex-end',
   },
   botonAgregar: {
     width: touchTarget,
@@ -833,29 +818,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+    minHeight: touchTarget,
     paddingVertical: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-  },
-  botonVerificar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  botonVerificarTexto: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
   },
   filaBackup: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
+    minHeight: touchTarget,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
@@ -881,6 +854,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+    minHeight: 44,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
@@ -899,31 +873,6 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: fontSize.body,
     fontWeight: '700',
-  },
-  filaInfo: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },  etiquetaInfo: {
-    color: colors.textMuted,
-    fontSize: fontSize.body,
-  },
-  valorInfo: {
-    color: colors.text,
-    fontSize: fontSize.body,
-    fontWeight: '600',
-  },
-  error: {
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: '#FDE8E8',
-  },
-  errorTexto: {
-    color: colors.danger,
-    fontSize: 13,
   },
   modalFondo: {
     flex: 1,
@@ -955,26 +904,5 @@ const styles = StyleSheet.create({
   },
   botonModal: {
     flex: 1,
-    minHeight: touchTarget,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  botonCancelar: {
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  botonCancelarTexto: {
-    color: colors.text,
-    fontSize: fontSize.body,
-    fontWeight: '600',
-  },
-  botonGuardar: {
-    backgroundColor: colors.primary,
-  },
-  botonGuardarTexto: {
-    color: colors.onPrimary,
-    fontSize: fontSize.body,
-    fontWeight: '700',
   },
 });
