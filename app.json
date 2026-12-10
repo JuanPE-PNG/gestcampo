@@ -28,7 +28,13 @@
         }
       ],
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "GestCampo usa el micrófono para anotar los gastos con la voz."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Mensaje } from '@/domain/types';
 import { colors, fontSize, radius, spacing } from '@/theme/tokens';
 
+import { AudioBurbuja } from './audio-burbuja';
+
 function horaLocal(iso: string): string {
   const fecha = new Date(iso);
   const horas = String(fecha.getHours()).padStart(2, '0');
@@ -18,7 +20,11 @@ export function BurbujaMensaje({ mensaje }: Props) {
   return (
     <View style={styles.fila}>
       <View style={styles.burbuja}>
-        <Text style={styles.texto}>{mensaje.texto}</Text>
+        {mensaje.tipo === 'audio' && mensaje.audioUri ? (
+          <AudioBurbuja uri={mensaje.audioUri} />
+        ) : (
+          <Text style={styles.texto}>{mensaje.texto}</Text>
+        )}
         <Text style={styles.hora}>{horaLocal(mensaje.creadoEn)}</Text>
       </View>
     </View>

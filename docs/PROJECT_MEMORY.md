@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F6.2 completada — próxima: F7 (voz). Queda la prueba de F6.2 en dispositivo
+> **Fase actual:** F7 en curso — sesión 1 hecha (grabación de voz). Falta transcripción
 > **Versión de la app:** 0.1.0
 
 ---
@@ -200,7 +200,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F5 | Informes PDF + exportación Excel | **Completada** |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
 | F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
-| F7 | Voz | Pendiente |
+| F7 | Voz | **En curso** (sesión 1 hecha) |
 | F8 | UX/UI y accesibilidad | Pendiente |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
 
@@ -315,6 +315,15 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] 7 pruebas nuevas (221 en total).
 - [ ] Prueba en dispositivo: vencer una cuenta de prueba y confirmar el bloqueo y el login; crear una copia manual y restaurarla desde Ajustes.
 
+### F7 en detalle
+
+- [x] **Sesión 1.** Grabación de voz con `expo-audio` (incluido en Expo Go): botón de micrófono, barra de grabación con duración, tope de dos minutos, grabación mono a 16 kHz guardada en documentos y reproducción dentro de la burbuja.
+- [x] La nota se guarda como mensaje `audio` con `audio_uri` y queda `pendiente` de transcripción; todavía no genera gastos.
+- [x] 8 pruebas nuevas (232 en total).
+- [ ] **Sesión 2.** Transcripción a texto y envío al parser. **Falta elegir el motor.**
+- [ ] **Sesión 3.** Reintento, errores de red, prueba en dispositivo y cierre.
+- [ ] Decidir si el audio se sube al servidor (hoy solo se sincroniza la ruta local).
+
 Archivos creados en F1:
 
 ```
@@ -368,11 +377,12 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Suscripción anual: estado en Ajustes, licencia local y bloqueo total al vencer.
 - Backups del servidor: 7 diarios + 4 semanales + 12 mensuales + 3 manuales, con hash y rotación; listado y copia manual en Ajustes.
 - Restauración de una copia desde Ajustes: el servidor guarda el estado actual, aplica la copia en una transacción y deja auditoría; el teléfono vuelve a bajar todo.
-- `npm run verify` ejecuta typecheck, lint y tests (224 pruebas).
+- Grabación de notas de voz desde el chat (micrófono, duración, tope de dos minutos) y reproducción en la burbuja.
+- `npm run verify` ejecuta typecheck, lint y tests (232 pruebas).
 
 **No existe todavía:**
 
-- Voz (F7).
+- Transcripción de voz (F7, sesión 2).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
 **Comandos:**
@@ -403,6 +413,8 @@ npm run verify       # las tres anteriores, en orden
 - **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en una tabla privada del servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales. Se crean al sincronizar, no con un cron propio.
 - **Backups y sincronización:** sin sincronizar no hay copia nueva, porque el servidor solo ve lo sincronizado.
 - **Restauración y cambios sin subir:** al restaurar se descartan los cambios locales que no se habían sincronizado. La app lo advierte antes de confirmar.
+- **Voz — motor de transcripción:** sin decidir. Opciones: Whisper en el teléfono (offline, pesado, requiere development build), reconocimiento del sistema Android (liviano, offline solo si hay paquete de idioma) o transcripción en el servidor (mejor precisión, pero necesita red).
+- **Voz — audio y servidor:** hoy solo se sincroniza la ruta local del audio (`audio_uri`); el archivo no se sube. En otro teléfono la nota no suena. Falta decidir si se sube a Storage.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** no hay proyecto ni perfil de build configurado.
@@ -441,6 +453,17 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-10 — F7, sesión 1: grabación de voz
+
+- `expo-audio` instalado y permiso de micrófono configurado en `app.json`. Se puede probar en Expo Go.
+- Botón de micrófono en el chat; al grabar, la barra muestra “Grabando 0:07” y se detiene tocando.
+- Grabación mono a 16 kHz guardada en la carpeta de documentos (no en caché), con tope de dos minutos y descarte de toques accidentales.
+- La nota queda como mensaje de tipo `audio` con su `audio_uri`, en estado `pendiente`: todavía no genera gastos.
+- Reproducción dentro de la burbuja, con duración.
+- Pruebas: **232** (8 nuevas).
+- Pendiente: **elegir el motor de transcripción** (offline con Whisper, reconocimiento del sistema o servidor).
+- Deuda: el audio no se sube al servidor; solo se sincroniza la ruta.
 
 ### 2026-12-10 — Parser: "a" es el total, no el precio unitario
 
