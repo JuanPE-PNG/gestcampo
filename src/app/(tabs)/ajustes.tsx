@@ -27,6 +27,7 @@ import {
 import { formatearFechaLarga } from '@/domain/fechas';
 import type { Categoria } from '@/domain/types';
 import { cargarBackups, crearBackupManual } from '@/services/backups';
+import { restaurarCopia } from '@/services/restauracion';
 import { useSuscripcion } from '@/suscripcion/SuscripcionProvider';
 import {
   crearCategoria,
@@ -85,11 +86,16 @@ export default function AjustesScreen() {
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [creandoBackup, setCreandoBackup] = useState(false);
+  const [restaurando, setRestaurando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const recargar = useCallback(async () => {
-    const lista = await cargarCategorias();
+    const [lista, copias] = await Promise.all([
+      cargarCategorias(),
+      cargarBackups().catch(() => [] as BackupResumen[]),
+    ]);
     setCategorias(lista);
+    setBackups(copias);
     setError(null);
     void refrescar();
   }, [refrescar]);
@@ -196,6 +202,51 @@ export default function AjustesScreen() {
     } finally {
       setCreandoBackup(false);
     }
+  };
+
+  const restaurar = async (backup: BackupResumen) => {
+    setRestaurando(backup.id);
+    try {
+      const resultado = await restaurarCopia(backup.id);
+      const sincronizacion = await sincronizar();
+      await recargar();
+
+      if (!sincronizacion.ok) {
+        Alert.alert(
+          'Copia restaurada',
+          'El servidor ya tiene los datos restaurados, pero no se pudieron bajar al teléfono. Sincronizá cuando tengas red.',
+        );
+      } else {
+        Alert.alert(
+          'Copia restaurada',
+          `Quedaron ${resultado.gastos} gastos y ${resultado.mensajes} mensajes. Se guardó una copia del estado anterior.`,
+        );
+      }
+    } catch (e) {
+      Alert.alert(
+        'No se pudo restaurar',
+        e instanceof Error ? e.message : 'Intentá de nuevo.',
+      );
+    } finally {
+      setRestaurando(null);
+    }
+  };
+
+  const confirmarRestaurar = (backup: BackupResumen) => {
+    Alert.alert(
+      'Restaurar copia',
+      `Se va a restaurar la copia ${etiquetaNivel(backup.nivel).toLowerCase()} del ${new Date(backup.creadoEn).toLocaleString('es-CO')}.\n\nAntes se guarda una copia del estado actual. Los cambios que no se hayan sincronizado se pierden.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Restaurar',
+          style: 'destructive',
+          onPress: () => {
+            void restaurar(backup);
+          },
+        },
+      ],
+    );
   };
 
   const confirmarSalida = () => {    Alert.alert(
@@ -351,19 +402,36 @@ export default function AjustesScreen() {
             </Text>
           ) : (
             backups.map((backup) => (
-              <View key={backup.id} style={styles.filaBackup}>
+              <Pressable
+                key={backup.id}
+                onPress={() => confirmarRestaurar(backup)}
+                disabled={restaurando !== null}
+                accessibilityRole="button"
+                accessibilityLabel={`Restaurar copia ${etiquetaNivel(backup.nivel)}`}
+                style={styles.filaBackup}>
                 <View style={styles.datosBackup}>
                   <Text style={styles.nivelBackup}>
                     {etiquetaNivel(backup.nivel)}
                   </Text>
                   <Text style={styles.fechaBackup}>
-                    {new Date(backup.creadoEn).toLocaleString('es-CO')}
+                    {new Date(backup.creadoEn).toLocaleString('es-CO')} ·{' '}
+                    {formatearBytes(backup.bytes)}
                   </Text>
                 </View>
-                <Text style={styles.bytesBackup}>
-                  {formatearBytes(backup.bytes)}
-                </Text>
-              </View>
+
+                {restaurando === backup.id ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <View style={styles.accionRestaurar}>
+                    <Ionicons
+                      name="time-outline"
+                      size={16}
+                      color={colors.primary}
+                    />
+                    <Text style={styles.accionRestaurarTexto}>Restaurar</Text>
+                  </View>
+                )}
+              </Pressable>
             ))
           )}
 
@@ -733,6 +801,18 @@ const styles = StyleSheet.create({
   bytesBackup: {
     color: colors.textMuted,
     fontSize: 12,
+  },
+  accionRestaurar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  accionRestaurarTexto: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   ayudaBackup: {
     color: colors.textMuted,

@@ -1,7 +1,7 @@
 # Memoria del proyecto — GestCampo
 
 > **Última actualización:** 2026-12-09
-> **Fase actual:** F6.2 en curso — sesiones 1 y 2 hechas (suscripción y backups); falta la restauración
+> **Fase actual:** F6.2 completada — próxima: F7 (voz). Queda la prueba de F6.2 en dispositivo
 > **Versión de la app:** 0.1.0
 
 ---
@@ -199,7 +199,7 @@ Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
 | F4 | Días, categorías y flujo de revisión | **Completada** |
 | F5 | Informes PDF + exportación Excel | **Completada** |
 | F6.1 | Cuentas, autenticación, aislamiento por cuenta y sincronización | **Completada** |
-| F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **En curso** (sesión 1 hecha) |
+| F6.2 | Suscripción, bloqueo al vencer, backups escalonados y restauración | **Completada** (queda prueba en dispositivo) |
 | F7 | Voz | Pendiente |
 | F8 | UX/UI y accesibilidad | Pendiente |
 | F9 | Endurecimiento, rendimiento y piloto | Pendiente |
@@ -311,8 +311,9 @@ F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
 - [x] 19 pruebas nuevas (208 en total).
 - [x] **Sesión 2.** Backups escalonados en el servidor: tabla `backups` privada, snapshot JSON con hash SHA-256, retención 7 diarios + 4 semanales + 12 mensuales + 3 manuales y rotación probada en la base.
 - [x] 6 pruebas nuevas (214 en total).
-- [ ] **Sesión 3.** Restauración desde una copia, con copia manual previa y auditoría.
-- [ ] Prueba en dispositivo: vencer una cuenta de prueba y confirmar el bloqueo y el login; crear una copia manual desde Ajustes.
+- [x] **Sesión 3.** Restauración desde una copia: `restaurar_backup()` atómica, copia manual previa, auditoría, vaciado local y bajada completa. Probada contra la base con los conteos idénticos.
+- [x] 7 pruebas nuevas (221 en total).
+- [ ] Prueba en dispositivo: vencer una cuenta de prueba y confirmar el bloqueo y el login; crear una copia manual y restaurarla desde Ajustes.
 
 Archivos creados en F1:
 
@@ -366,12 +367,13 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Precio unitario implícito: `3 rollos a 29.000` y `1231 alfileres a mil pesos` se multiplican por la cantidad.
 - Suscripción anual: estado en Ajustes, licencia local y bloqueo total al vencer.
 - Backups del servidor: 7 diarios + 4 semanales + 12 mensuales + 3 manuales, con hash y rotación; listado y copia manual en Ajustes.
-- `npm run verify` ejecuta typecheck, lint y tests (214 pruebas).
+- Restauración de una copia desde Ajustes: el servidor guarda el estado actual, aplica la copia en una transacción y deja auditoría; el teléfono vuelve a bajar todo.
+- `npm run verify` ejecuta typecheck, lint y tests (221 pruebas).
 
 **No existe todavía:**
 
 - Voz (F7).
-- Restauración desde una copia (F6.2, sesión 3).
+- Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
 **Comandos:**
 
@@ -394,12 +396,13 @@ npm run verify       # las tres anteriores, en orden
 - **Package Android:** `com.gestcampo.app` (definido). No se puede cambiar después de publicar en Play Store.
 - **Backend:** Supabase creado y vinculado. Proyecto `yrclrxpvplzzynfvqjdg` (región `us-east-2`); migraciones F6.1 aplicadas.
 - **Usuario de prueba:** creado y funcionando. Login, sincronización y transferencia probados.
-- **F6.2:** suscripción, bloqueo y backups hechos. Falta la restauración desde una copia.
+- **F6.2:** suscripción, bloqueo, backups y restauración hechos. Falta la prueba en dispositivo.
 - **Suscripción:** política definida: **bloqueo total al vencer**. La pasarela de pago queda fuera de alcance por ahora; la activación es manual.
 - **Cuenta sin suscripción:** queda bloqueada. El administrador debe insertar la fila en `suscripciones`; no hay activación automática.
 - **Licencia local:** no está firmada criptográficamente. El servidor es la autoridad y se revalida al abrir la app y al volver a primer plano; falta decidir si hace falta firma asimétrica.
 - **Backups:** definidos en `docs/CUENTAS_Y_BACKUPS.md`: en una tabla privada del servidor, 7 diarios + 4 semanales + 12 mensuales + 3 manuales. Se crean al sincronizar, no con un cron propio.
 - **Backups y sincronización:** sin sincronizar no hay copia nueva, porque el servidor solo ve lo sincronizado.
+- **Restauración y cambios sin subir:** al restaurar se descartan los cambios locales que no se habían sincronizado. La app lo advierte antes de confirmar.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** no hay proyecto ni perfil de build configurado.
@@ -438,6 +441,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-09 — F6.2, sesión 3: restauración
+
+- `restaurar_backup(id)` en el servidor: crea primero una copia manual del estado actual, reemplaza categorías, mensajes, gastos e historial en una sola transacción y deja el registro en `auditoria`.
+- La app advierte que se pierden los cambios sin sincronizar; al confirmar, restaura en el servidor, vacía la base local (quitando los triggers de inmutabilidad solo dentro de la transacción) y vuelve a bajar todo con el sync.
+- Ajustes: cada copia se puede restaurar desde el listado.
+- Probado contra la base real: la copia diaria dejó exactamente 5 categorías, 13 mensajes, 10 gastos y 5 de historial; se creó la copia previa y quedó la auditoría.
+- Pruebas: **221** (7 nuevas).
+- **F6.2 completada.** Pendiente: prueba en dispositivo (vencimiento, copia manual y restauración).
 
 ### 2026-12-09 — F6.2, sesión 2: backups escalonados
 
