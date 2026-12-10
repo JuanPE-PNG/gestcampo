@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Pressable,
@@ -51,6 +52,7 @@ export default function ChatScreen() {
   const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [transcribiendo, setTranscribiendo] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
@@ -154,7 +156,14 @@ export default function ChatScreen() {
     }
   };
 
-  const transcribirEnSegundoPlano = async (mensaje: Mensaje) => {
+  const transcribirEnSegundoPlano = async (
+    mensaje: Mensaje,
+    avisar = false,
+  ) => {
+    setTranscribiendo((anteriores) =>
+      anteriores.includes(mensaje.id) ? anteriores : [...anteriores, mensaje.id],
+    );
+
     try {
       const { mensaje: actualizado, gastos } = await procesarNotaDeVoz(mensaje);
 
@@ -168,13 +177,24 @@ export default function ChatScreen() {
         [mensaje.id]: gastos,
       }));
       void refrescar();
-    } catch {
+    } catch (e) {
       setMensajes((anteriores) =>
         anteriores.map((item) =>
           item.id === mensaje.id
             ? { ...item, estadoParseo: 'con_error' as const }
             : item,
         ),
+      );
+
+      if (avisar) {
+        Alert.alert(
+          'No se pudo transcribir',
+          e instanceof Error ? e.message : 'Intentá de nuevo.',
+        );
+      }
+    } finally {
+      setTranscribiendo((anteriores) =>
+        anteriores.filter((id) => id !== mensaje.id),
       );
     }
   };
@@ -292,8 +312,12 @@ export default function ChatScreen() {
               <MensajeItem
                 mensaje={item}
                 gastos={gastosPorMensaje[item.id] ?? []}
+                transcribiendo={transcribiendo.includes(item.id)}
                 nombreCategoria={nombreCategoria}
                 onEditarGasto={abrirEditor}
+                onReintentarTranscripcion={() => {
+                  void transcribirEnSegundoPlano(item, true);
+                }}
               />
             )}
             contentContainerStyle={styles.lista}

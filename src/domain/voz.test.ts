@@ -4,10 +4,12 @@ import {
   MODELO_VOZ,
   formatearDuracion,
   limpiarTranscripcion,
+  notaSinTranscribir,
   textoDeTranscripcion,
   transcripcionUtil,
   validarGrabacion,
 } from './voz';
+import type { Mensaje } from './types';
 
 describe('formatearDuracion', () => {
   it('muestra minutos y segundos', () => {
@@ -86,8 +88,32 @@ describe('transcripcionUtil', () => {
   });
 });
 
-describe('textoDeTranscripcion', () => {
-  it('devuelve el texto limpio', () => {
+describe('notaSinTranscribir', () => {
+  const base: Mensaje = {
+    id: 'm1',
+    deviceId: 'd1',
+    creadoEn: '2026-12-10T12:00:00.000Z',
+    tipo: 'audio',
+    texto: '',
+    audioUri: 'file:///nota.wav',
+    transcripcion: null,
+    estadoParseo: 'pendiente',
+  };
+
+  it('reconoce una nota pendiente', () => {
+    expect(notaSinTranscribir(base)).toBe(true);
+  });
+
+  it('no marca una nota ya transcrita', () => {
+    expect(notaSinTranscribir({ ...base, transcripcion: 'aceite' })).toBe(false);
+  });
+
+  it('no marca un mensaje de texto', () => {
+    expect(notaSinTranscribir({ ...base, tipo: 'texto' })).toBe(false);
+  });
+});
+
+describe('textoDeTranscripcion', () => {  it('devuelve el texto limpio', () => {
     expect(
       textoDeTranscripcion({ result: '  aceite 45 mil ', isAborted: false }),
     ).toBe('aceite 45 mil');

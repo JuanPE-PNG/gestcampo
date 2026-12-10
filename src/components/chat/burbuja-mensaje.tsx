@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Mensaje } from '@/domain/types';
+import { notaSinTranscribir } from '@/domain/voz';
 import { colors, fontSize, radius, spacing } from '@/theme/tokens';
 
 import { AudioBurbuja } from './audio-burbuja';
@@ -14,9 +15,15 @@ function horaLocal(iso: string): string {
 
 type Props = {
   mensaje: Mensaje;
+  transcribiendo?: boolean;
+  onReintentar?: () => void;
 };
 
-export function BurbujaMensaje({ mensaje }: Props) {
+export function BurbujaMensaje({
+  mensaje,
+  transcribiendo = false,
+  onReintentar,
+}: Props) {
   return (
     <View style={styles.fila}>
       <View style={styles.burbuja}>
@@ -25,12 +32,24 @@ export function BurbujaMensaje({ mensaje }: Props) {
             <AudioBurbuja uri={mensaje.audioUri} />
             {mensaje.transcripcion ? (
               <Text style={styles.texto}>{mensaje.transcripcion}</Text>
+            ) : transcribiendo ? (
+              <Text style={styles.aviso}>Transcribiendo…</Text>
             ) : (
-              <Text style={styles.aviso}>
-                {mensaje.estadoParseo === 'con_error'
-                  ? 'No se pudo transcribir'
-                  : 'Transcribiendo…'}
-              </Text>
+              <View style={styles.sinTranscribir}>
+                <Text style={styles.aviso}>
+                  {mensaje.estadoParseo === 'con_error'
+                    ? 'No se pudo transcribir'
+                    : 'Sin transcribir'}
+                </Text>
+                {notaSinTranscribir(mensaje) && onReintentar ? (
+                  <Pressable
+                    onPress={onReintentar}
+                    accessibilityRole="button"
+                    accessibilityLabel="Reintentar transcripción">
+                    <Text style={styles.reintentar}>Reintentar</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             )}
           </>
         ) : (
@@ -65,6 +84,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontStyle: 'italic',
     opacity: 0.8,
+  },
+  sinTranscribir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  reintentar: {
+    color: colors.onPrimary,
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   hora: {
     alignSelf: 'flex-end',
