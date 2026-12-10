@@ -34,7 +34,8 @@
         {
           "microphonePermission": "GestCampo usa el micrófono para anotar los gastos con la voz."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

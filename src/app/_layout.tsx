@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { Onboarding } from '@/components/onboarding';
 import { DeviceOverlay } from '@/device/DeviceOverlay';
 import { DeviceProvider } from '@/device/DeviceProvider';
 import { SuscripcionOverlay } from '@/suscripcion/SuscripcionOverlay';
@@ -70,6 +71,7 @@ function RootLayoutContent() {
               {navegador}
               <DeviceOverlay />
               <SuscripcionOverlay />
+              <Onboarding />
             </View>
           </SuscripcionProvider>
         </SyncProvider>

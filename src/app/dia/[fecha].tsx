@@ -32,6 +32,7 @@ import {
   editarGasto,
 } from '@/services/gastos';
 import { useSync } from '@/sync/SyncProvider';
+import { exito } from '@/lib/haptica';
 import { colors, fontSize, fontWeight, lineHeight, radius, spacing } from '@/theme/tokens';
 
 type Filtro = 'todos' | 'pendientes' | 'sin-monto' | 'anulados';
@@ -147,6 +148,7 @@ export default function DiaScreen() {
           item.id === actualizado.id ? actualizado : item,
         ),
       );
+      exito();
       void refrescar();
     } catch {
       setError('No se pudo marcar el gasto como revisado.');
@@ -158,6 +160,7 @@ export default function DiaScreen() {
     try {
       await marcarDiaRevisado(fechaDia);
       await recargar();
+      exito();
       void refrescar();
     } catch {
       setError('No se pudo marcar el día como revisado.');

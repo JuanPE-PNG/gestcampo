@@ -40,6 +40,7 @@ import {
 } from '@/services/gastos';
 import { SyncBar } from '@/sync/SyncBar';
 import { useSync } from '@/sync/SyncProvider';
+import { aviso, exito, toque } from '@/lib/haptica';
 import { colors, fontSize, radius, spacing } from '@/theme/tokens';
 
 function agruparPorMensaje(gastos: Gasto[]): Record<string, Gasto[]> {
@@ -189,9 +190,11 @@ export default function ChatScreen() {
       }));
       setError(null);
       void refrescar();
+      exito();
       return true;
     } catch {
       setError('No se pudo guardar el mensaje. Intentá de nuevo.');
+      aviso();
       return false;
     } finally {
       setEnviando(false);
@@ -205,6 +208,7 @@ export default function ChatScreen() {
       setMensajes((anteriores) => [mensaje, ...anteriores]);
       setError(null);
       void refrescar();
+      toque();
 
       // La transcripción puede tardar: se hace después de guardar y sin
       // bloquear el chat. Si falla, la nota queda igual.
@@ -213,6 +217,7 @@ export default function ChatScreen() {
       return true;
     } catch {
       setError('No se pudo guardar la nota de voz. Intentá de nuevo.');
+      aviso();
       return false;
     } finally {
       setEnviando(false);
@@ -494,12 +499,14 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   botonNuevo: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 2,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
