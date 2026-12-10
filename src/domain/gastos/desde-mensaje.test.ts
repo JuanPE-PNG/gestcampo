@@ -10,6 +10,7 @@ const mensaje: Mensaje = {
   tipo: 'texto',
   texto: 'aceite para el tractor 45.000, filtro 30.000',
   audioUri: null,
+  transcripcion: null,
   estadoParseo: 'pendiente',
 };
 

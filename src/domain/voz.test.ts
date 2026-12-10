@@ -1,8 +1,11 @@
 import {
   DURACION_MAXIMA_MS,
   DURACION_MINIMA_MS,
+  MODELO_VOZ,
   formatearDuracion,
-  nombreArchivoAudio,
+  limpiarTranscripcion,
+  textoDeTranscripcion,
+  transcripcionUtil,
   validarGrabacion,
 } from './voz';
 
@@ -45,14 +48,60 @@ describe('validarGrabacion', () => {
   });
 });
 
-describe('nombreArchivoAudio', () => {
-  it('usa el instante sin símbolos', () => {
-    expect(nombreArchivoAudio('2026-12-10T14:30:00.000Z')).toBe(
-      'audio-20261210143000.m4a',
+describe('MODELO_VOZ', () => {
+  it('apunta a un modelo multilingüe de Whisper', () => {
+    expect(MODELO_VOZ.archivo).toBe('ggml-base-q5_1.bin');
+    expect(MODELO_VOZ.url.endsWith(MODELO_VOZ.archivo)).toBe(true);
+    expect(MODELO_VOZ.idioma).toBe('es');
+    expect(MODELO_VOZ.bytes).toBeGreaterThan(MODELO_VOZ.bytesMinimos);
+  });
+});
+
+describe('limpiarTranscripcion', () => {
+  it('quita etiquetas de ruido y espacios de más', () => {
+    expect(limpiarTranscripcion('  Compré   aceite [BLANK_AUDIO] ')).toBe(
+      'Compré aceite',
     );
+    expect(limpiarTranscripcion('(música) dos bultos de urea')).toBe(
+      'dos bultos de urea',
+    );
+    expect(limpiarTranscripcion('*ruido* filtro 30 mil')).toBe('filtro 30 mil');
+  });
+});
+
+describe('transcripcionUtil', () => {
+  it('acepta una nota con contenido', () => {
+    expect(transcripcionUtil('compré 12 galones de leche a 500 mil')).toBe(true);
   });
 
-  it('tiene un respaldo si el instante no sirve', () => {
-    expect(nombreArchivoAudio('')).toBe('audio-nota.m4a');
+  it('rechaza vacío y ruido', () => {
+    expect(transcripcionUtil('')).toBe(false);
+    expect(transcripcionUtil('...')).toBe(false);
+    expect(transcripcionUtil('[BLANK_AUDIO]')).toBe(false);
+  });
+
+  it('rechaza las frases típicas de alucinación', () => {
+    expect(transcripcionUtil('Gracias por ver el video')).toBe(false);
+    expect(transcripcionUtil('Suscríbete al canal')).toBe(false);
+  });
+});
+
+describe('textoDeTranscripcion', () => {
+  it('devuelve el texto limpio', () => {
+    expect(
+      textoDeTranscripcion({ result: '  aceite 45 mil ', isAborted: false }),
+    ).toBe('aceite 45 mil');
+  });
+
+  it('falla si se canceló', () => {
+    expect(() =>
+      textoDeTranscripcion({ result: 'algo', isAborted: true }),
+    ).toThrow();
+  });
+
+  it('falla si no se entendió nada', () => {
+    expect(() =>
+      textoDeTranscripcion({ result: '  ', isAborted: false }),
+    ).toThrow();
   });
 });

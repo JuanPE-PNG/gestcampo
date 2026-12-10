@@ -39,10 +39,15 @@ export interface Mensaje {
   deviceId: string;
   creadoEn: InstanteISO;
   tipo: TipoMensaje;
-  /** Texto original. Para audios, la transcripción cuando exista. */
+  /** Texto original escrito a mano. En audios queda vacío. */
   texto: string;
   /** Ruta local del audio, si aplica. */
   audioUri: string | null;
+  /**
+   * Transcripción del audio, si ya se procesó. Es una interpretación (igual
+   * que `estadoParseo`): puede reescribirse al reintentar, sin tocar el audio.
+   */
+  transcripcion: string | null;
   estadoParseo: EstadoParseo;
 }
 

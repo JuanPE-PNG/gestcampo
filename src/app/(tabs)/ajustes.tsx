@@ -26,9 +26,16 @@ import {
 } from '@/domain/backups';
 import { formatearFechaLarga } from '@/domain/fechas';
 import type { Categoria } from '@/domain/types';
+import { MODELO_VOZ } from '@/domain/voz';
 import { cargarBackups, crearBackupManual } from '@/services/backups';
 import { restaurarCopia } from '@/services/restauracion';
 import { useSuscripcion } from '@/suscripcion/SuscripcionProvider';
+import { ES_EXPO_GO, MOTIVO_SIN_TRANSCRIPCION } from '@/voz/entorno';
+import {
+  descargarModelo,
+  estadoModelo,
+  type EstadoModelo,
+} from '@/voz/modelo';
 import {
   crearCategoria,
   eliminarCategoria,
@@ -87,6 +94,9 @@ export default function AjustesScreen() {
   const [guardando, setGuardando] = useState(false);
   const [creandoBackup, setCreandoBackup] = useState(false);
   const [restaurando, setRestaurando] = useState<string | null>(null);
+  const [modelo, setModelo] = useState<EstadoModelo | null>(null);
+  const [descargandoModelo, setDescargandoModelo] = useState(false);
+  const [progresoModelo, setProgresoModelo] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const recargar = useCallback(async () => {
@@ -106,13 +116,15 @@ export default function AjustesScreen() {
 
       (async () => {
         try {
-          const [lista, copias] = await Promise.all([
+          const [lista, copias, estadoDelModelo] = await Promise.all([
             cargarCategorias(),
             cargarBackups().catch(() => [] as BackupResumen[]),
+            estadoModelo().catch(() => null),
           ]);
           if (!activo) return;
           setCategorias(lista);
           setBackups(copias);
+          setModelo(estadoDelModelo);
           setError(null);
         } catch {
           if (activo) setError('No se pudieron cargar las categorías.');
@@ -232,8 +244,21 @@ export default function AjustesScreen() {
     }
   };
 
-  const confirmarRestaurar = (backup: BackupResumen) => {
-    Alert.alert(
+  const descargarVoz = async () => {
+    setDescargandoModelo(true);
+    setProgresoModelo(0);
+    try {
+      await descargarModelo(setProgresoModelo);
+      setModelo(await estadoModelo());
+      setError(null);
+    } catch {
+      setError('No se pudo descargar el modelo. Revisá la conexión.');
+    } finally {
+      setDescargandoModelo(false);
+    }
+  };
+
+  const confirmarRestaurar = (backup: BackupResumen) => {    Alert.alert(
       'Restaurar copia',
       `Se va a restaurar la copia ${etiquetaNivel(backup.nivel).toLowerCase()} del ${new Date(backup.creadoEn).toLocaleString('es-CO')}.\n\nAntes se guarda una copia del estado actual. Los cambios que no se hayan sincronizado se pierden.`,
       [
@@ -452,6 +477,56 @@ export default function AjustesScreen() {
             )}
             <Text style={styles.botonVerificarTexto}>Crear copia manual</Text>
           </Pressable>
+        </View>
+
+        <Text style={styles.seccion}>Voz</Text>
+        <View style={styles.tarjeta}>
+          <FilaInfo
+            etiqueta="Modelo"
+            valor={
+              modelo?.descargado
+                ? `Descargado (${formatearBytes(modelo.bytes)})`
+                : 'Falta descargar'
+            }
+          />
+
+          {modelo?.descargado ? (
+            <Text style={styles.ayudaBackup}>
+              La transcripción de las notas de voz funciona sin internet.
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.ayudaBackup}>
+                Se descarga una sola vez ({MODELO_VOZ.etiqueta}) y después
+                funciona sin internet. Hacelo con wifi.
+              </Text>
+
+              <Pressable
+                onPress={descargarVoz}
+                disabled={descargandoModelo}
+                accessibilityRole="button"
+                style={styles.botonVerificar}>
+                {descargandoModelo ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <Ionicons
+                    name="cloud-download-outline"
+                    size={16}
+                    color={colors.primary}
+                  />
+                )}
+                <Text style={styles.botonVerificarTexto}>
+                  {descargandoModelo
+                    ? `Descargando ${Math.round(progresoModelo * 100)}%`
+                    : 'Descargar modelo de voz'}
+                </Text>
+              </Pressable>
+            </>
+          )}
+
+          {ES_EXPO_GO ? (
+            <Text style={styles.ayudaBackup}>{MOTIVO_SIN_TRANSCRIPCION}</Text>
+          ) : null}
         </View>
 
         <Text style={styles.seccion}>Cuenta</Text>

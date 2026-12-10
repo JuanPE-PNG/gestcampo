@@ -25,6 +25,7 @@ const mensaje: Mensaje = {
   tipo: 'texto',
   texto: 'aceite 45.000',
   audioUri: null,
+  transcripcion: null,
   estadoParseo: 'pendiente',
 };
 

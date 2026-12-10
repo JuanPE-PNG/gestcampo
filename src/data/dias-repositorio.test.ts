@@ -14,6 +14,7 @@ function mensaje(id: string, creadoEn: string): Mensaje {
     tipo: 'texto',
     texto: 'gasto de prueba',
     audioUri: null,
+    transcripcion: null,
     estadoParseo: 'interpretado',
   };
 }

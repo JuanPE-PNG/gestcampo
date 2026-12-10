@@ -27,6 +27,7 @@ const mensaje: Mensaje = {
   tipo: 'texto',
   texto: 'mensaje local',
   audioUri: null,
+  transcripcion: null,
   estadoParseo: 'interpretado',
 };
 

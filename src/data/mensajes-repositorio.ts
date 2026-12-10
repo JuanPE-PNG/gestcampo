@@ -11,8 +11,12 @@ type FilaMensaje = {
   tipo: string;
   texto: string;
   audio_uri: string | null;
+  transcripcion: string | null;
   estado_parseo: string;
 };
+
+const COLUMNAS =
+  'id, device_id, creado_en, tipo, texto, audio_uri, transcripcion, estado_parseo';
 
 function aMensaje(fila: FilaMensaje): Mensaje {
   const tipo = fila.tipo === 'audio' ? 'audio' : 'texto';
@@ -28,6 +32,7 @@ function aMensaje(fila: FilaMensaje): Mensaje {
     tipo,
     texto: fila.texto,
     audioUri: fila.audio_uri,
+    transcripcion: fila.transcripcion,
     estadoParseo,
   };
 }
@@ -39,8 +44,9 @@ export async function insertarMensaje(
 ): Promise<void> {
   await db.runAsync(
     `INSERT INTO mensajes (
-       id, device_id, creado_en, tipo, texto, audio_uri, estado_parseo
-     ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       id, device_id, creado_en, tipo, texto, audio_uri, transcripcion,
+       estado_parseo
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       mensaje.id,
       mensaje.deviceId,
@@ -48,6 +54,7 @@ export async function insertarMensaje(
       mensaje.tipo,
       mensaje.texto,
       mensaje.audioUri,
+      mensaje.transcripcion,
       mensaje.estadoParseo,
     ],
   );
@@ -66,7 +73,7 @@ export async function listarMensajes(
   limite = 500,
 ): Promise<Mensaje[]> {
   const filas = await db.getAllAsync<FilaMensaje>(
-    `SELECT id, device_id, creado_en, tipo, texto, audio_uri, estado_parseo
+    `SELECT ${COLUMNAS}
      FROM mensajes
      ORDER BY creado_en DESC, rowid DESC
      LIMIT ?`,
@@ -83,7 +90,7 @@ export async function listarMensajesDesde(
   limite = 500,
 ): Promise<Mensaje[]> {
   const filas = await db.getAllAsync<FilaMensaje>(
-    `SELECT id, device_id, creado_en, tipo, texto, audio_uri, estado_parseo
+    `SELECT ${COLUMNAS}
      FROM mensajes
      WHERE creado_en >= ?
      ORDER BY creado_en DESC, rowid DESC
@@ -109,6 +116,21 @@ export async function marcarEstadoParseo(
 ): Promise<void> {
   await db.runAsync('UPDATE mensajes SET estado_parseo = ? WHERE id = ?', [
     estado,
+    mensajeId,
+  ]);
+}
+
+/**
+ * Guarda la transcripción de una nota de voz. Es una interpretación del audio,
+ * no el mensaje: por eso se puede reescribir y no se sincroniza.
+ */
+export async function guardarTranscripcion(
+  db: BaseDatos,
+  mensajeId: string,
+  transcripcion: string,
+): Promise<void> {
+  await db.runAsync('UPDATE mensajes SET transcripcion = ? WHERE id = ?', [
+    transcripcion,
     mensajeId,
   ]);
 }

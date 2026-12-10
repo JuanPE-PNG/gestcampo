@@ -18,6 +18,7 @@ import { MensajeItem } from '@/components/chat/mensaje-item';
 import type { CambiosGasto } from '@/data/gastos-repositorio';
 import type { Categoria, Gasto, HistorialGasto, Mensaje } from '@/domain/types';
 import { enviarMensaje, guardarNotaDeVoz } from '@/services/captura';
+import { procesarNotaDeVoz } from '@/services/voz';
 import { cargarChat, iniciarChatNuevo } from '@/services/chat';
 import {
   anularGastoPorId,
@@ -139,12 +140,42 @@ export default function ChatScreen() {
       setMensajes((anteriores) => [mensaje, ...anteriores]);
       setError(null);
       void refrescar();
+
+      // La transcripción puede tardar: se hace después de guardar y sin
+      // bloquear el chat. Si falla, la nota queda igual.
+      void transcribirEnSegundoPlano(mensaje);
+
       return true;
     } catch {
       setError('No se pudo guardar la nota de voz. Intentá de nuevo.');
       return false;
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const transcribirEnSegundoPlano = async (mensaje: Mensaje) => {
+    try {
+      const { mensaje: actualizado, gastos } = await procesarNotaDeVoz(mensaje);
+
+      setMensajes((anteriores) =>
+        anteriores.map((item) =>
+          item.id === mensaje.id ? actualizado : item,
+        ),
+      );
+      setGastosPorMensaje((anteriores) => ({
+        ...anteriores,
+        [mensaje.id]: gastos,
+      }));
+      void refrescar();
+    } catch {
+      setMensajes((anteriores) =>
+        anteriores.map((item) =>
+          item.id === mensaje.id
+            ? { ...item, estadoParseo: 'con_error' as const }
+            : item,
+        ),
+      );
     }
   };
 

@@ -19,6 +19,7 @@ const mensaje: Mensaje = {
   tipo: 'texto',
   texto: 'mercado 80.000',
   audioUri: null,
+  transcripcion: null,
   estadoParseo: 'interpretado',
 };
 

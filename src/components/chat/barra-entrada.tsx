@@ -1,12 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   AudioModule,
-  RecordingPresets,
   setAudioModeAsync,
-  useAudioRecorder,
-  useAudioRecorderState,
+  useAudioStream,
 } from 'expo-audio';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -26,15 +23,13 @@ import {
 import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
 
 /**
- * Voz mono a 16 kHz, que es lo que necesitan los transcriptores y ocupa poco.
- * Se guarda en documentos para que el sistema no la borre.
+ * Whisper necesita WAV de 16 kHz mono. El stream entrega PCM y lo escribe en
+ * un WAV que se guarda en documentos para que el sistema no lo borre.
  */
-const OPCIONES_GRABACION = {
-  ...RecordingPresets.HIGH_QUALITY,
+const STREAM_AUDIO = {
   sampleRate: 16000,
-  numberOfChannels: 1,
-  bitRate: 64000,
-  directory: 'document' as const,
+  channels: 1,
+  encoding: 'int16' as const,
 };
 
 type Props = {
@@ -47,12 +42,12 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
   const [texto, setTexto] = useState('');
   const [grabando, setGrabando] = useState(false);
   const [preparando, setPreparando] = useState(false);
+  const [transcurrido, setTranscurrido] = useState(0);
 
-  const recorder = useAudioRecorder(OPCIONES_GRABACION);
-  const estadoGrabacion = useAudioRecorderState(recorder, 250);
+  const { stream } = useAudioStream(STREAM_AUDIO);
 
   const finalizando = useRef(false);
-  const empezoAGrabar = useRef(false);
+  const inicio = useRef(0);
 
   const puedeEnviar = texto.trim().length > 0 && !enviando;
 
@@ -81,12 +76,17 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
         allowsRecording: true,
       });
 
-      await recorder.prepareToRecordAsync();
-      recorder.record();
+      await stream.start();
+      await stream.startFileRecordingAsync({
+        directory: 'document',
+        format: 'wav',
+      });
 
-      empezoAGrabar.current = false;
+      inicio.current = Date.now();
+      setTranscurrido(0);
       setGrabando(true);
     } catch {
+      if (stream.isStreaming) stream.stop();
       Alert.alert('No se pudo grabar', 'Revisá el micrófono e intentá de nuevo.');
     } finally {
       setPreparando(false);
@@ -94,25 +94,21 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
   };
 
   const finalizarGrabacion = useCallback(async () => {
-    if (finalizando.current) return;
+    if (finalizando.current || !grabando) return;
     finalizando.current = true;
 
     try {
-      // Se lee antes de detener: después del stop el contador puede volver a 0.
-      const duracion = Math.round(recorder.currentTime * 1000);
-      if (recorder.isRecording) await recorder.stop();
+      const resultado = await stream.stopFileRecordingAsync();
+      stream.stop();
       await setAudioModeAsync({
         playsInSilentMode: true,
         allowsRecording: false,
       });
 
-      const uri = recorder.uri;
+      const duracion = Math.round((resultado?.duration ?? 0) * 1000);
       const revision = validarGrabacion(duracion);
 
       if (!revision.valida) {
-        if (uri) {
-          await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
-        }
         Alert.alert(
           revision.motivo === 'muy-corta' ? 'Grabación muy corta' : 'Grabación muy larga',
           revision.motivo === 'muy-corta'
@@ -122,12 +118,12 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
         return;
       }
 
-      if (!uri) {
+      if (!resultado?.uri) {
         Alert.alert('No se pudo guardar la nota', 'Intentá de nuevo.');
         return;
       }
 
-      const guardada = await onEnviarAudio(uri);
+      const guardada = await onEnviarAudio(resultado.uri);
       if (!guardada) {
         Alert.alert('No se pudo guardar la nota', 'Intentá de nuevo.');
       }
@@ -135,12 +131,22 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
       Alert.alert('No se pudo guardar la nota', 'Intentá de nuevo.');
     } finally {
       setGrabando(false);
-      empezoAGrabar.current = false;
       finalizando.current = false;
     }
-  }, [onEnviarAudio, recorder]);
+  }, [grabando, onEnviarAudio, stream]);
 
-  // Corta sola a los dos minutos, sin depender de que la persona se acuerde.
+  // Reloj de la barra de grabación.
+  useEffect(() => {
+    if (!grabando) return undefined;
+
+    const intervalo = setInterval(() => {
+      setTranscurrido(Date.now() - inicio.current);
+    }, 250);
+
+    return () => clearInterval(intervalo);
+  }, [grabando]);
+
+  // Corta sola a los dos minutos.
   useEffect(() => {
     if (!grabando) return undefined;
 
@@ -151,18 +157,13 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
     return () => clearTimeout(temporizador);
   }, [grabando, finalizarGrabacion]);
 
-  // Si el sistema detiene la grabación (una llamada, por ejemplo), se cierra
-  // igual y no queda la barra colgada.
-  useEffect(() => {
-    if (estadoGrabacion.isRecording) {
-      empezoAGrabar.current = true;
-      return;
-    }
-
-    if (grabando && empezoAGrabar.current) {
-      void finalizarGrabacion();
-    }
-  }, [estadoGrabacion.isRecording, grabando, finalizarGrabacion]);
+  // Si la pantalla se va con la grabación abierta, se suelta el micrófono.
+  useEffect(
+    () => () => {
+      if (stream.isStreaming) stream.stop();
+    },
+    [stream],
+  );
 
   return (
     <View style={styles.contenedor}>
@@ -176,8 +177,7 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
           style={styles.grabacion}>
           <View style={styles.puntoGrabacion} />
           <Text style={styles.grabacionTexto}>
-            Grabando {formatearDuracion(estadoGrabacion.durationMillis)} · tocá
-            para detener
+            Grabando {formatearDuracion(transcurrido)} · tocá para detener
           </Text>
         </Pressable>
       ) : (
