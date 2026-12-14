@@ -55,18 +55,31 @@ function leer(informeLeido = informe) {
   return XLSX.read(base64, { type: 'base64' });
 }
 
+function filasDe(libro: XLSX.WorkBook, hoja: string): unknown[][] {
+  return XLSX.utils.sheet_to_json<unknown[]>(libro.Sheets[hoja], {
+    header: 1,
+  });
+}
+
 describe('generarBase64Excel', () => {
-  it('arma las cinco hojas esperadas', () => {
+  it('arma las seis hojas esperadas, con portada', () => {
     const libro = leer();
+
     expect(libro.SheetNames).toEqual([...HOJAS_EXCEL]);
+    expect(libro.SheetNames[0]).toBe('Portada');
   });
 
-  it('exporta los gastos con montos numéricos y fila de total', () => {
+  it('la portada resume el período y el total', () => {
+    const filas = filasDe(leer(), 'Portada');
+
+    expect(filas[0][0]).toBe('GestCampo');
+    expect(filas[6][0]).toBe('Total');
+    expect(filas[6][1]).toBe(45000);
+  });
+
+  it('exporta los gastos con cantidad, precio unitario y total', () => {
     const libro = leer();
-    const filas = XLSX.utils.sheet_to_json<unknown[]>(
-      libro.Sheets['Gastos'],
-      { header: 1 },
-    );
+    const filas = filasDe(libro, 'Gastos');
 
     expect(filas[0]).toEqual([
       'Fecha',
@@ -74,37 +87,57 @@ describe('generarBase64Excel', () => {
       'Categoría',
       'Etiqueta',
       'Equipo',
+      'Cantidad',
+      'Unidad',
+      'P. unitario',
       'Monto',
       'Estado',
     ]);
-    expect(filas[1]).toEqual([
-      '2026-11-28',
-      'aceite',
-      'Insumos',
-      '',
-      'tractor',
-      45000,
-      'revisado',
-    ]);
+    expect(filas[1][0]).toBe('2026-11-28');
+    expect(filas[1][1]).toBe('aceite');
+    expect(filas[1][4]).toBe('tractor');
+    expect(filas[1][8]).toBe(45000);
+    expect(filas[1][9]).toBe('revisado');
     expect(filas[3][0]).toBe('Total');
 
     const hoja = libro.Sheets['Gastos'];
-    expect(hoja['F4']?.f).toBe('SUM(F2:F3)');
+    expect(hoja['I4']?.f).toBe('SUM(I2:I3)');
+  });
+
+  it('calcula el precio unitario de una compra por cantidad', () => {
+    const conCantidad = construirInforme({
+      tipo: 'diario',
+      desde: '2026-11-28',
+      hasta: '2026-11-28',
+      generadoEn: '2026-11-29T12:00:00.000Z',
+      categorias,
+      gastos: [
+        gasto({
+          id: 'g3',
+          concepto: 'tuercas',
+          montoMenor: 1_200_000,
+          cantidad: 12,
+          unidad: 'unidades',
+        }),
+      ],
+    });
+
+    const filas = filasDe(leer(conCantidad), 'Gastos');
+
+    expect(filas[1][5]).toBe(12);
+    expect(filas[1][7]).toBe(1000);
+    expect(filas[1][8]).toBe(12000);
   });
 
   it('incluye el resumen por categoría y los datos del informe', () => {
     const libro = leer();
-    const categoriasFilas = XLSX.utils.sheet_to_json<unknown[]>(
-      libro.Sheets['Resumen categorías'],
-      { header: 1 },
-    );
+    const categoriasFilas = filasDe(libro, 'Resumen categorías');
+
     expect(categoriasFilas[1][0]).toBe('Insumos');
     expect(categoriasFilas[1][2]).toBe(45000);
+    expect(categoriasFilas[2][0]).toBe('Total');
 
-    const datosFilas = XLSX.utils.sheet_to_json<unknown[]>(
-      libro.Sheets['Datos'],
-      { header: 1 },
-    );
+    const datosFilas = filasDe(libro, 'Datos');
     const valores = Object.fromEntries(
       datosFilas.slice(1).map((fila) => [fila[0], fila[1]]),
     );
@@ -122,11 +155,7 @@ describe('generarBase64Excel', () => {
       gastos: [],
     });
 
-    const libro = leer(vacio);
-    const filas = XLSX.utils.sheet_to_json<unknown[]>(
-      libro.Sheets['Gastos'],
-      { header: 1 },
-    );
+    const filas = filasDe(leer(vacio), 'Gastos');
 
     expect(filas).toHaveLength(1);
     expect(filas[0][0]).toBe('Fecha');

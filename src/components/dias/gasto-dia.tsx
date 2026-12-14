@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatearMonto } from '@/domain/money';
+import { formatearMonto, precioUnitarioMenor } from '@/domain/money';
 import type { Gasto } from '@/domain/types';
 import {
   colors,
@@ -34,8 +34,13 @@ function etiquetaAccesible(gasto: Gasto, categoriaNombre: string): string {
       : gasto.estadoCiclo === 'revisado'
         ? 'revisado'
         : 'sin revisar';
+  const unitario = precioUnitarioMenor(gasto.montoMenor, gasto.cantidad);
+  const detalleUnidad =
+    unitario === null
+      ? ''
+      : `, ${gasto.cantidad} ${gasto.unidad ?? 'unidades'} a ${formatearMonto(unitario)}`;
 
-  return `${gasto.concepto || 'Sin concepto'}, ${monto}, ${categoriaNombre}, ${estado}`;
+  return `${gasto.concepto || 'Sin concepto'}, ${monto}${detalleUnidad}, ${categoriaNombre}, ${estado}`;
 }
 
 export function GastoDia({
@@ -46,6 +51,7 @@ export function GastoDia({
 }: Props) {
   const anulado = gasto.estadoCiclo === 'anulado';
   const revisado = gasto.estadoCiclo === 'revisado';
+  const unitario = precioUnitarioMenor(gasto.montoMenor, gasto.cantidad);
   const etiqueta =
     gasto.categoriaId === 'otros' && gasto.etiqueta
       ? ` · ${gasto.etiqueta}`
@@ -82,6 +88,13 @@ export function GastoDia({
             {formatearMonto(gasto.montoMenor)}
           </Text>
         )}
+
+        {unitario !== null ? (
+          <Text style={styles.unitario}>
+            {gasto.cantidad} {gasto.unidad ?? 'u.'} ×{' '}
+            {formatearMonto(unitario)}
+          </Text>
+        ) : null}
 
         {anulado ? (
           <Text style={styles.estadoAnulado}>Anulado</Text>
@@ -161,6 +174,10 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontSize: 12,
     fontWeight: fontWeight.bold,
+  },
+  unitario: {
+    color: colors.textMuted,
+    fontSize: 10,
   },
   estadoAnulado: {
     color: colors.danger,

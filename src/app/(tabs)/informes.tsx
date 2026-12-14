@@ -111,7 +111,7 @@ function VistaPrevia({
     problemas.push(`${informe.calidad.sinMonto} sin monto`);
   }
   if (informe.calidad.sinCategoria > 0) {
-    problemas.push(`${informe.calidad.sinCategoria} sin categorÃ­a`);
+    problemas.push(`${informe.calidad.sinCategoria} sin categoría`);
   }
   if (informe.calidad.sinRevisar > 0) {
     problemas.push(`${informe.calidad.sinRevisar} sin revisar`);
@@ -126,13 +126,13 @@ function VistaPrevia({
       </Text>
       <Text
         accessible
-        accessibilityLabel={`Total del perÃ­odo: ${formatearMonto(informe.totalMenor)}`}
+        accessibilityLabel={`Total del período: ${formatearMonto(informe.totalMenor)}`}
         style={styles.total}>
         {formatearMonto(informe.totalMenor)}
       </Text>
       <Text style={styles.detalle}>
         {informe.cantidadGastos}{' '}
-        {informe.cantidadGastos === 1 ? 'gasto' : 'gastos'} Â·{' '}
+        {informe.cantidadGastos === 1 ? 'gasto' : 'gastos'} ·{' '}
         {informe.cantidadAnulados} anulados
       </Text>
 
@@ -140,7 +140,7 @@ function VistaPrevia({
         <View style={styles.avisoCalidad}>
           <Aviso
             tipo="aviso"
-            texto={`Revisar: ${problemas.join(' Â· ')}`}
+            texto={`Revisar: ${problemas.join(' · ')}`}
           />
         </View>
       ) : (
@@ -149,9 +149,9 @@ function VistaPrevia({
         </View>
       )}
 
-      <Text style={styles.seccion}>Por categorÃ­a</Text>
+      <Text style={styles.seccion}>Por categoría</Text>
       {informe.porCategoria.length === 0 ? (
-        <Text style={styles.vacio}>Sin gastos en el perÃ­odo.</Text>
+        <Text style={styles.vacio}>Sin gastos en el período.</Text>
       ) : (
         informe.porCategoria.map((grupo) => (
           <Grupo
@@ -196,7 +196,7 @@ function VistaPrevia({
       />
 
       <Text style={styles.nota}>
-        El PDF y el Excel se generan en el telÃ©fono, sin internet, y se
+        El PDF y el Excel se generan en el teléfono, sin internet, y se
         comparten con las aplicaciones que tengas instaladas.
       </Text>
     </Tarjeta>
@@ -232,7 +232,7 @@ export default function InformesScreen() {
       setInforme(resultado);
     } catch {
       setInforme(null);
-      setError('No se pudo generar el informe. RevisÃ¡ las fechas.');
+      setError('No se pudo generar el informe. Revisa las fechas.');
     } finally {
       setGenerando(false);
     }
@@ -263,7 +263,7 @@ export default function InformesScreen() {
     } catch (error) {
       console.error('Error compartiendo PDF:', error);
       setError(
-        `El PDF se generÃ³, pero no se pudo compartir: ${mensajeDeError(error)}`,
+        `El PDF se generó, pero no se pudo compartir: ${mensajeDeError(error)}`,
       );
       Alert.alert('No se pudo compartir el PDF', mensajeDeError(error));
     } finally {
@@ -296,7 +296,7 @@ export default function InformesScreen() {
     } catch (error) {
       console.error('Error compartiendo Excel:', error);
       setError(
-        `El Excel se generÃ³, pero no se pudo compartir: ${mensajeDeError(error)}`,
+        `El Excel se generó, pero no se pudo compartir: ${mensajeDeError(error)}`,
       );
       Alert.alert('No se pudo compartir el Excel', mensajeDeError(error));
     } finally {
@@ -311,10 +311,10 @@ export default function InformesScreen() {
         keyboardShouldPersistTaps="handled">
         <Encabezado
           titulo="Informes"
-          subtitulo="Totales del perÃ­odo, listos para compartir en PDF."
+          subtitulo="Totales del período, listos para compartir en PDF."
         />
 
-        <Text style={styles.seccion}>PerÃ­odo</Text>
+        <Text style={styles.seccion}>Período</Text>
         <View style={styles.chips}>
           {OPCIONES.map((opcion) => {
             const activa = tipo === opcion.id;
@@ -324,7 +324,7 @@ export default function InformesScreen() {
                 onPress={() => cambiarTipo(opcion.id)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: activa }}
-                accessibilityLabel={`PerÃ­odo ${opcion.nombre}`}
+                accessibilityLabel={`Período ${opcion.nombre}`}
                 style={[styles.chip, activa && styles.chipActivo]}>
                 <Text
                   style={[styles.chipTexto, activa && styles.chipTextoActivo]}>

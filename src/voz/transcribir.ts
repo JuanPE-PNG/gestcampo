@@ -14,6 +14,10 @@ import { estadoModelo, rutaDelModelo } from './modelo';
  */
 let contexto: Promise<WhisperContext> | null = null;
 
+function mensajeDe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function obtenerContexto(): Promise<WhisperContext> {
   if (ES_EXPO_GO) {
     throw new Error(MOTIVO_SIN_TRANSCRIPCION);
@@ -28,11 +32,17 @@ async function obtenerContexto(): Promise<WhisperContext> {
   contexto ??= (async () => {
     const { initWhisper } = await import('whisper.rn');
 
-    return initWhisper({
-      filePath: rutaDelModelo(),
-      // CPU: el GPU de los teléfonos baratos no siempre soporta las librerías.
-      useGpu: false,
-    });
+    try {
+      return await initWhisper({
+        filePath: rutaDelModelo(),
+        // CPU: el GPU de los teléfonos baratos no siempre soporta las librerías.
+        useGpu: false,
+      });
+    } catch (error) {
+      throw new Error(
+        `No se pudo cargar el modelo de voz: ${mensajeDe(error)}`,
+      );
+    }
   })();
 
   try {
@@ -53,9 +63,22 @@ export async function transcribirNota(uri: string): Promise<string> {
     translate: false,
   });
 
-  const resultado = await promise;
+  try {
+    const resultado = await promise;
+    return textoDeTranscripcion(resultado);
+  } catch (error) {
+    const mensaje = mensajeDe(error);
 
-  return textoDeTranscripcion(resultado);
+    // Estos dos ya son mensajes para la persona, no los tape el genérico.
+    if (
+      mensaje.startsWith('No se entendió') ||
+      mensaje.startsWith('La transcripción se canceló')
+    ) {
+      throw error;
+    }
+
+    throw new Error(`No se pudo transcribir el audio: ${mensaje}`);
+  }
 }
 
 /** Libera el modelo cuando la app ya no lo necesita. */

@@ -86,3 +86,20 @@ export function formatearMonto(unidadesMenores: number, moneda: string = MONEDA)
     maximumFractionDigits: decimales,
   }).format(unidadesMenores / 100);
 }
+
+/**
+ * Precio unitario en unidades menores, derivado del total y la cantidad.
+ *
+ * El monto de un gasto es el total pagado (“12 tuercas por 12 mil” son
+ * 12.000 en total). El valor de cada unidad se calcula, no se guarda.
+ * Devuelve null cuando no tiene sentido mostrarlo: sin monto o cantidad 1.
+ */
+export function precioUnitarioMenor(
+  montoMenor: number | null,
+  cantidad: number | null,
+): number | null {
+  if (montoMenor === null || cantidad === null) return null;
+  if (!Number.isFinite(cantidad) || cantidad <= 1) return null;
+
+  return Math.round(montoMenor / cantidad);
+}
