@@ -1,7 +1,7 @@
 /**
  * Modelo único de informe.
  *
- * De acá salen el PDF y el Excel: no se calculan por separado. La regla es
+ * De aquí salen el PDF y el Excel: no se calculan por separado. La regla es
  * que el total en pantalla, en el PDF y en el Excel sea exactamente el mismo.
  *
  * Los gastos anulados no suman ni aparecen en el listado, pero se cuentan

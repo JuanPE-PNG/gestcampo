@@ -1,7 +1,7 @@
 # Guía de trabajo — pushes y pruebas
 
 > **Carácter obligatorio.** Ningún cambio se sube sin cumplir esta guía.
-> Si algo de acá no se puede cumplir, se discute antes, no se saltea.
+> Si algo de aquí no se puede cumplir, se discute antes, no se saltea.
 
 ---
 

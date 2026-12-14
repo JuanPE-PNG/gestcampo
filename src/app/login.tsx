@@ -22,7 +22,7 @@ function traducirError(mensaje: string): string {
     return 'El correo todavía no está confirmado.';
   }
   if (/network|fetch/i.test(mensaje)) {
-    return 'Sin conexión. Revisá el internet e intentá de nuevo.';
+    return 'Sin conexión. Revisa tu conexión a internet e intenta de nuevo.';
   }
   return mensaje;
 }
@@ -37,7 +37,7 @@ export default function LoginScreen() {
 
   const entrar = async () => {
     if (!email.trim() || !password) {
-      setError('Completá email y contraseña.');
+      setError('Completa el correo y la contraseña.');
       return;
     }
 
@@ -67,7 +67,7 @@ export default function LoginScreen() {
 
           <Text style={styles.titulo}>GestCampo</Text>
           <Text style={styles.subtitulo}>
-            Ingresá con la cuenta que te entregaron.
+            Ingresa con la cuenta que te entregaron.
           </Text>
 
           <Text style={styles.label}>Email</Text>
@@ -129,7 +129,7 @@ export default function LoginScreen() {
           </Pressable>
 
           <Text style={styles.nota}>
-            Las cuentas las crea el administrador. Si no tenés una, pedila antes
+            Las cuentas las crea el administrador. Si no tienes una, pídela antes
             de ingresar.
           </Text>
         </View>

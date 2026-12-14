@@ -1,7 +1,7 @@
 /**
  * Clasificación de conceptos en categorías (F1, sesión 5).
  *
- * En la app real las categorías las crea el usuario. Acá se usan las cinco
+ * En la app real las categorías las crea el usuario. Aquí se usan las cinco
  * fijas del spike y un conjunto de palabras clave.
  *
  * Reglas:

@@ -173,7 +173,7 @@ export async function ejecutarSincronizacion(): Promise<ResultadoSincronizacion>
   const cuentaGuardada = await obtenerMeta(db, 'cuenta_id');
   if (cuentaGuardada && cuentaGuardada !== cuentaId) {
     throw new Error(
-      'Este teléfono ya tiene datos de otra cuenta. Cerrá sesión y usá la cuenta original.',
+      'Este teléfono ya tiene datos de otra cuenta. Cierra sesión y usa la cuenta original.',
     );
   }
   if (!cuentaGuardada) {

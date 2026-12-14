@@ -74,7 +74,7 @@ export function SelectorChats({
           {segmentos.length <= 1 ? (
             <Text style={styles.vacio}>
               Todavía no hay otros chats hoy. Cuando toques “Nuevo”, el chat
-              anterior queda acá.
+              anterior queda aquí.
             </Text>
           ) : (
             <ScrollView style={styles.lista}>

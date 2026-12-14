@@ -161,7 +161,7 @@ export default function DiasScreen() {
         <EstadoVacio
           icono="calendar-outline"
           titulo="Todavía no hay días"
-          texto="Anotá un gasto en el chat y aparecerá acá con su total."
+          texto="Anota un gasto en el chat y aparecerá aquí con su total."
         />
       ) : (
         <FlatList

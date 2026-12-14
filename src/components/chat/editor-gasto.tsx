@@ -93,7 +93,7 @@ export function EditorGasto({
     const montoMenor = montoLimpio === '' ? null : parsearMonto(montoLimpio);
 
     if (montoLimpio !== '' && (montoMenor === null || montoMenor < 0)) {
-      setError('Monto inválido. Escribí solo números, por ejemplo 45.000.');
+      setError('Monto inválido. Escribe solo números, por ejemplo 45.000.');
       return;
     }
 
@@ -103,12 +103,12 @@ export function EditorGasto({
     }
 
     if (!fechaValida(fecha)) {
-      setError('Fecha inválida. Usá el formato AAAA-MM-DD.');
+      setError('Fecha inválida. Usa el formato AAAA-MM-DD.');
       return;
     }
 
     if (!categoriaId) {
-      setError('Elegí una categoría.');
+      setError('Elige una categoría.');
       return;
     }
 
@@ -124,7 +124,7 @@ export function EditorGasto({
         motivo.trim() || 'edición manual',
       );
     } catch {
-      setError('No se pudo guardar el cambio. Intentá de nuevo.');
+      setError('No se pudo guardar el cambio. Intenta de nuevo.');
     }
   };
 
@@ -139,7 +139,7 @@ export function EditorGasto({
           style: 'destructive',
           onPress: () => {
             onAnular(motivo.trim() || 'anulación manual').catch(() => {
-              setError('No se pudo anular el gasto. Intentá de nuevo.');
+              setError('No se pudo anular el gasto. Intenta de nuevo.');
             });
           },
         },

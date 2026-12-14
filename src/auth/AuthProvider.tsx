@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cuentaGuardada && cuentaGuardada !== data.user.id) {
         await supabase.auth.signOut();
         throw new Error(
-          'Este teléfono ya tiene datos de otra cuenta. Usá la cuenta original.',
+          'Este teléfono ya tiene datos de otra cuenta. Usa la cuenta original.',
         );
       }
 

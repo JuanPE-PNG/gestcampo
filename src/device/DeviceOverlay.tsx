@@ -15,7 +15,7 @@ export function DeviceOverlay() {
 
   const salir = () => {
     void cerrarSesion().catch(() => {
-      Alert.alert('No se pudo cerrar sesión', 'Intentá de nuevo.');
+      Alert.alert('No se pudo cerrar sesión', 'Intenta de nuevo.');
     });
   };
 
@@ -23,7 +23,7 @@ export function DeviceOverlay() {
     void transferir().catch(() => {
       Alert.alert(
         'No se pudo transferir',
-        'Revisá la conexión e intentá de nuevo.',
+        'Revisa la conexión e intenta de nuevo.',
       );
     });
   };
@@ -45,7 +45,7 @@ export function DeviceOverlay() {
             {nombreOtro
               ? `La cuenta está activa en ${nombreOtro}.`
               : 'La cuenta está activa en otro teléfono.'}{' '}
-            Si querés usar este, transferila. El otro teléfono dejará de estar
+            Si quieres usar este, transfiérela. El otro teléfono dejará de estar
             activo.
           </Text>
 

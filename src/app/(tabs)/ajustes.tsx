@@ -207,7 +207,7 @@ export default function AjustesScreen() {
       setError(null);
       exito();
     } catch {
-      setError('No se pudo crear la copia. Revisá la conexión.');
+      setError('No se pudo crear la copia. Revisa la conexión.');
       aviso();
     } finally {
       setCreandoBackup(false);
@@ -225,7 +225,7 @@ export default function AjustesScreen() {
       if (!sincronizacion.ok) {
         Alert.alert(
           'Copia restaurada',
-          'El servidor ya tiene los datos restaurados, pero no se pudieron bajar al teléfono. Sincronizá cuando tengas red.',
+          'El servidor ya tiene los datos restaurados, pero no se pudieron bajar al teléfono. Sincroniza cuando tengas red.',
         );
       } else {
         Alert.alert(
@@ -236,7 +236,7 @@ export default function AjustesScreen() {
     } catch (e) {
       Alert.alert(
         'No se pudo restaurar',
-        e instanceof Error ? e.message : 'Intentá de nuevo.',
+        e instanceof Error ? e.message : 'Intenta de nuevo.',
       );
       aviso();
     } finally {
@@ -252,7 +252,7 @@ export default function AjustesScreen() {
       setModelo(await estadoModelo());
       setError(null);
     } catch {
-      setError('No se pudo descargar el modelo. Revisá la conexión.');
+      setError('No se pudo descargar el modelo. Revisa la conexión.');
     } finally {
       setDescargandoModelo(false);
     }
@@ -276,7 +276,7 @@ export default function AjustesScreen() {
 
   const confirmarSalida = () => {    Alert.alert(
       'Cerrar sesión',
-      'Tus datos quedan guardados en este teléfono. Podés volver a ingresar cuando quieras.',
+      'Tus datos quedan guardados en este teléfono. Puedes volver a ingresar cuando quieras.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -284,7 +284,7 @@ export default function AjustesScreen() {
           style: 'destructive',
           onPress: () => {
             void cerrarSesion().catch(() => {
-              Alert.alert('No se pudo cerrar sesión', 'Intentá de nuevo.');
+              Alert.alert('No se pudo cerrar sesión', 'Intenta de nuevo.');
             });
           },
         },
@@ -489,7 +489,7 @@ export default function AjustesScreen() {
             <>
               <Text style={styles.ayudaBackup}>
                 Se descarga una sola vez ({MODELO_VOZ.etiqueta}) y después
-                funciona sin internet. Hacelo con wifi.
+                funciona sin internet. Hazlo con wifi.
               </Text>
 
               <Boton

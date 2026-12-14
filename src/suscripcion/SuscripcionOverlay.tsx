@@ -22,7 +22,7 @@ export function SuscripcionOverlay() {
 
   const salir = () => {
     void cerrarSesion().catch(() => {
-      Alert.alert('No se pudo cerrar sesión', 'Intentá de nuevo.');
+      Alert.alert('No se pudo cerrar sesión', 'Intenta de nuevo.');
     });
   };
 
@@ -40,11 +40,11 @@ export function SuscripcionOverlay() {
             <Text style={styles.texto}>
               El plan venció el {formatearFechaLarga(evaluacion.vence)}. Tus
               datos siguen guardados y no se borran: al renovar, todo vuelve.
-              Contactá al administrador para renovar.
+              Contacta al administrador para renovar.
             </Text>
           ) : (
             <Text style={styles.texto}>
-              Esta cuenta no tiene una suscripción activa. Contactá al
+              Esta cuenta no tiene una suscripción activa. Contacta al
               administrador para activarla. Tus datos siguen guardados.
             </Text>
           )}
