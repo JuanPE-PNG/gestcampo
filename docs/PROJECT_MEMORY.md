@@ -433,7 +433,7 @@ npm run verify       # las tres anteriores, en orden
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
 - **EAS:** `eas.json` con perfil `development` (APK) y `expo-dev-client` instalado. Falta vincular el proyecto EAS y compilar.
-- **Versiones de Expo:** `expo-doctor` marca que el proyecto está en 58.0.26 y el SDK espera 58.1.2 (y parches menores). No se actualizó para no cambiar el entorno antes de la prueba en dispositivo; conviene `npx expo install --fix` al preparar el build.
+- **Dependencias:** `npm audit` en 0 y `expo-doctor` 20/20. `xlsx` se instala desde el CDN oficial de SheetJS (0.20.3) porque la versión de npm (0.18.5) tiene vulnerabilidades sin parche. Los parches transitivos (cross-spawn, glob, minimatch, terser, test-exclude) se fuerzan con `overrides` en `package.json`.
 - **Ícono:** generado por `scripts/generar-iconos.py` (libreta con tilde). Es una base sólida; si el dueño quiere otra marca, se cambia el script y se regenera todo.
 - **Voz:** falta elegir librería y confirmar que requiere development build.
 - **Datos de prueba:** se van a generar sintéticos; no se usan datos reales.
@@ -470,6 +470,14 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-14 — Dependencias al día y sin vulnerabilidades
+
+- `npm audit`: de 25 avisos (1 crítico, 1 alto, 23 moderados) a **0**.
+- `xlsx` pasó de 0.18.5 (npm, sin parche) a **0.20.3** desde el CDN oficial de SheetJS.
+- `cross-spawn` 7.1.2, `glob` 14.0.9, `minimatch` 11.0.13, `terser` 5.51.4 y `test-exclude` 8.0.0 forzados con `overrides` para los árboles transitivos de Jest, Metro y Expo.
+- `npx expo install --fix` subió el SDK a Expo 58.1.3 y React Native 0.88.2; `expo-doctor` queda en **20/20**.
+- Pruebas: **271**, bundle Android exportado.
 
 ### 2026-12-14 — Textos en español neutro
 
