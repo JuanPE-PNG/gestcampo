@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   Alert,
@@ -22,7 +22,7 @@ import type { CambiosGasto } from '@/data/gastos-repositorio';
 import { itemsDeChat } from '@/domain/chat';
 import { formatearDia } from '@/domain/fechas';
 import type { Categoria, Gasto, HistorialGasto, Mensaje } from '@/domain/types';
-import { enviarMensaje, guardarNotaDeVoz } from '@/services/captura';
+import { enviarMensaje, guardarNotaDeVoz, type InfoAudio } from '@/services/captura';
 import { procesarNotaDeVoz } from '@/services/voz';
 import {
   cargarChat,
@@ -42,6 +42,7 @@ import { SyncBar } from '@/sync/SyncBar';
 import { useSync } from '@/sync/SyncProvider';
 import { aviso, exito, toque } from '@/lib/haptica';
 import { colors, fontSize, radius, spacing } from '@/theme/tokens';
+import { estadoModelo } from '@/voz/modelo';
 
 function agruparPorMensaje(gastos: Gasto[]): Record<string, Gasto[]> {
   const mapa: Record<string, Gasto[]> = {};
@@ -74,6 +75,7 @@ export default function ChatScreen() {
   const [segmentos, setSegmentos] = useState<SegmentoChat[]>([]);
   const [selectorAbierto, setSelectorAbierto] = useState(false);
   const [segmentoVisto, setSegmentoVisto] = useState<SegmentoChat | null>(null);
+  const [modeloListo, setModeloListo] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
@@ -82,16 +84,22 @@ export default function ChatScreen() {
 
       async function cargarInicial() {
         try {
-          const [mensajesGuardados, gastosGuardados, categoriasGuardadas] =
-            await Promise.all([
-              cargarChat(),
-              cargarGastos(),
-              cargarCategorias(),
-            ]);
+          const [
+            mensajesGuardados,
+            gastosGuardados,
+            categoriasGuardadas,
+            estadoVoz,
+          ] = await Promise.all([
+            cargarChat(),
+            cargarGastos(),
+            cargarCategorias(),
+            estadoModelo().catch(() => null),
+          ]);
           if (!activo) return;
           setMensajes(mensajesGuardados);
           setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
           setCategorias(categoriasGuardadas);
+          setModeloListo(estadoVoz?.descargado ?? false);
           setSegmentoVisto(null);
           setError(null);
         } catch {
@@ -114,15 +122,21 @@ export default function ChatScreen() {
   const reintentar = useCallback(async () => {
     setCargando(true);
     try {
-      const [mensajesGuardados, gastosGuardados, categoriasGuardadas] =
-        await Promise.all([
-          cargarChat(),
-          cargarGastos(),
-          cargarCategorias(),
-        ]);
+      const [
+        mensajesGuardados,
+        gastosGuardados,
+        categoriasGuardadas,
+        estadoVoz,
+      ] = await Promise.all([
+        cargarChat(),
+        cargarGastos(),
+        cargarCategorias(),
+        estadoModelo().catch(() => null),
+      ]);
       setMensajes(mensajesGuardados);
       setGastosPorMensaje(agruparPorMensaje(gastosGuardados));
       setCategorias(categoriasGuardadas);
+      setModeloListo(estadoVoz?.descargado ?? false);
       setError(null);
     } catch {
       setError('No se pudieron cargar los datos guardados.');
@@ -201,10 +215,13 @@ export default function ChatScreen() {
     }
   };
 
-  const enviarAudio = async (uri: string): Promise<boolean> => {
+  const enviarAudio = async (
+    uri: string,
+    info: InfoAudio,
+  ): Promise<boolean> => {
     setEnviando(true);
     try {
-      const { mensaje } = await guardarNotaDeVoz(uri);
+      const { mensaje } = await guardarNotaDeVoz(uri, info);
       setMensajes((anteriores) => [mensaje, ...anteriores]);
       setError(null);
       void refrescar();
@@ -373,6 +390,22 @@ export default function ChatScreen() {
               tipo="error"
               texto={error}
               accion={{ titulo: 'Reintentar', onPress: reintentar }}
+            />
+          </View>
+        ) : null}
+
+        {!modeloListo &&
+        mensajes.some(
+          (mensaje) => mensaje.tipo === 'audio' && !mensaje.transcripcion,
+        ) ? (
+          <View style={styles.banner}>
+            <Aviso
+              tipo="aviso"
+              texto="Para transcribir las notas de voz, descarga el modelo en Ajustes."
+              accion={{
+                titulo: 'Ir a Ajustes',
+                onPress: () => router.push('/ajustes'),
+              }}
             />
           </View>
         ) : null}

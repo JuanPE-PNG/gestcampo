@@ -20,6 +20,7 @@ import {
   formatearDuracion,
   validarGrabacion,
 } from '@/domain/voz';
+import type { InfoAudio } from '@/services/captura';
 import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
 
 /**
@@ -34,7 +35,7 @@ const STREAM_AUDIO = {
 
 type Props = {
   onEnviar: (texto: string) => Promise<boolean>;
-  onEnviarAudio: (uri: string) => Promise<boolean>;
+  onEnviarAudio: (uri: string, info: InfoAudio) => Promise<boolean>;
   enviando: boolean;
 };
 
@@ -123,7 +124,11 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
         return;
       }
 
-      const guardada = await onEnviarAudio(resultado.uri);
+      const guardada = await onEnviarAudio(resultado.uri, {
+        sampleRate: resultado.sampleRate,
+        channels: resultado.channels,
+        duration: resultado.duration,
+      });
       if (!guardada) {
         Alert.alert('No se pudo guardar la nota', 'Intenta de nuevo.');
       }

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatearMonto } from '@/domain/money';
+import { formatearMonto, precioUnitarioMenor } from '@/domain/money';
 import type { Gasto } from '@/domain/types';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -22,6 +22,7 @@ export function GastoResumen({
     gasto.categoriaId === 'otros' && gasto.etiqueta
       ? ` · ${gasto.etiqueta}`
       : '';
+  const unitario = precioUnitarioMenor(gasto.montoMenor, gasto.cantidad);
 
   return (
     <Pressable
@@ -49,6 +50,12 @@ export function GastoResumen({
             {formatearMonto(gasto.montoMenor)}
           </Text>
         )}
+        {unitario !== null ? (
+          <Text style={styles.unitario}>
+            {gasto.cantidad} {gasto.unidad ?? 'u.'} ×{' '}
+            {formatearMonto(unitario)}
+          </Text>
+        ) : null}
         {anulado ? <Text style={styles.anulado}>Anulado</Text> : null}
       </View>
     </Pressable>
@@ -98,6 +105,10 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 10,
     fontWeight: '700',
+  },
+  unitario: {
+    color: colors.textMuted,
+    fontSize: 10,
   },
   tachado: {
     textDecorationLine: 'line-through',

@@ -28,6 +28,11 @@ import type { Categoria } from '@/domain/types';
 import { MODELO_VOZ } from '@/domain/voz';
 import { cargarBackups, crearBackupManual } from '@/services/backups';
 import { restaurarCopia } from '@/services/restauracion';
+import {
+  leerUltimoErrorVoz,
+  reintentarUltimaNota,
+  type ErrorVoz,
+} from '@/services/voz';
 import { useSuscripcion } from '@/suscripcion/SuscripcionProvider';
 import { ES_EXPO_GO, MOTIVO_SIN_TRANSCRIPCION } from '@/voz/entorno';
 import {
@@ -93,6 +98,8 @@ export default function AjustesScreen() {
   const [modelo, setModelo] = useState<EstadoModelo | null>(null);
   const [descargandoModelo, setDescargandoModelo] = useState(false);
   const [progresoModelo, setProgresoModelo] = useState(0);
+  const [errorVoz, setErrorVoz] = useState<ErrorVoz | null>(null);
+  const [probandoVoz, setProbandoVoz] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const recargar = useCallback(async () => {
@@ -112,15 +119,18 @@ export default function AjustesScreen() {
 
       (async () => {
         try {
-          const [lista, copias, estadoDelModelo] = await Promise.all([
-            cargarCategorias(),
-            cargarBackups().catch(() => [] as BackupResumen[]),
-            estadoModelo().catch(() => null),
-          ]);
+          const [lista, copias, estadoDelModelo, ultimoErrorVoz] =
+            await Promise.all([
+              cargarCategorias(),
+              cargarBackups().catch(() => [] as BackupResumen[]),
+              estadoModelo().catch(() => null),
+              leerUltimoErrorVoz().catch(() => null),
+            ]);
           if (!activo) return;
           setCategorias(lista);
           setBackups(copias);
           setModelo(estadoDelModelo);
+          setErrorVoz(ultimoErrorVoz);
           setError(null);
         } catch {
           if (activo) setError('No se pudieron cargar las categorías.');
@@ -255,6 +265,28 @@ export default function AjustesScreen() {
       setError('No se pudo descargar el modelo. Revisa la conexión.');
     } finally {
       setDescargandoModelo(false);
+    }
+  };
+
+  const probarVoz = async () => {
+    setProbandoVoz(true);
+    try {
+      const resultado = await reintentarUltimaNota();
+      setErrorVoz(null);
+      Alert.alert(
+        'Transcripción',
+        `“${resultado.mensaje.transcripcion ?? ''}”\n\n${
+          resultado.gastos.length
+        } ${resultado.gastos.length === 1 ? 'gasto interpretado' : 'gastos interpretados'}.`,
+      );
+    } catch (e) {
+      Alert.alert(
+        'No se pudo transcribir',
+        e instanceof Error ? e.message : 'Intenta de nuevo.',
+      );
+      setErrorVoz(await leerUltimoErrorVoz().catch(() => null));
+    } finally {
+      setProbandoVoz(false);
     }
   };
 
@@ -482,9 +514,21 @@ export default function AjustesScreen() {
           />
 
           {modelo?.descargado ? (
-            <Text style={styles.ayudaBackup}>
-              La transcripción de las notas de voz funciona sin internet.
-            </Text>
+            <>
+              <Text style={styles.ayudaBackup}>
+                La transcripción de las notas de voz funciona sin internet.
+              </Text>
+
+              <Boton
+                titulo="Probar con la última nota"
+                icono="mic-outline"
+                variante="fantasma"
+                cargando={probandoVoz}
+                deshabilitado={probandoVoz}
+                onPress={probarVoz}
+                estilo={styles.botonEnTarjeta}
+              />
+            </>
           ) : (
             <>
               <Text style={styles.ayudaBackup}>
@@ -510,6 +554,17 @@ export default function AjustesScreen() {
 
           {ES_EXPO_GO ? (
             <Text style={styles.ayudaBackup}>{MOTIVO_SIN_TRANSCRIPCION}</Text>
+          ) : null}
+
+          {errorVoz ? (
+            <View style={styles.avisoVoz}>
+              <Aviso
+                tipo="error"
+                texto={`Último error: ${errorVoz.mensaje}${
+                  errorVoz.detalle ? ` · ${errorVoz.detalle}` : ''
+                }`}
+              />
+            </View>
           ) : null}
         </View>
 
@@ -872,6 +927,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 12,
     lineHeight: 18,
+    paddingVertical: spacing.sm,
+  },
+  avisoVoz: {
     paddingVertical: spacing.sm,
   },
   botonSalirTexto: {

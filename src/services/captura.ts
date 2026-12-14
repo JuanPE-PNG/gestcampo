@@ -9,6 +9,7 @@ import {
   listarMensajes,
   marcarEstadoParseo,
 } from '@/data/mensajes-repositorio';
+import { guardarMeta } from '@/data/meta-repositorio';
 import { gastosDesdeParseo } from '@/domain/gastos/desde-mensaje';
 import { parsearMensaje } from '@/domain/parser/parser';
 import type { Gasto, Mensaje } from '@/domain/types';
@@ -66,13 +67,26 @@ export async function cargarMensajes(): Promise<Mensaje[]> {
   return listarMensajes(db);
 }
 
+export type InfoAudio = {
+  sampleRate: number;
+  channels: number;
+  duration: number;
+};
+
 /**
  * Guarda una nota de voz ya grabada. Queda pendiente de transcripción: el
  * texto llega en la sesión de voz y recién ahí se interpreta.
  */
-export async function guardarNotaDeVoz(uri: string): Promise<ResultadoCaptura> {
+export async function guardarNotaDeVoz(
+  uri: string,
+  info?: InfoAudio,
+): Promise<ResultadoCaptura> {
   const db = await getDb();
   const deviceId = await obtenerDeviceId(db, () => Crypto.randomUUID());
+
+  if (info) {
+    await guardarMeta(db, 'voz_ultima_meta', JSON.stringify(info));
+  }
 
   const mensaje: Mensaje = {
     id: Crypto.randomUUID(),

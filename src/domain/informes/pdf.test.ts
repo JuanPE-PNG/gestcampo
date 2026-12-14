@@ -88,4 +88,32 @@ describe('generarHtmlInforme', () => {
     expect(html).toContain('Gastos por equipo');
     expect(html).toContain('tractor');
   });
+
+  it('muestra cantidad y precio unitario cuando hay varias unidades', () => {
+    const conCantidad = construirInforme({
+      tipo: 'diario',
+      desde: '2026-11-28',
+      hasta: '2026-11-28',
+      generadoEn,
+      categorias,
+      gastos: [
+        gasto({
+          id: 'g3',
+          concepto: 'tuercas',
+          montoMenor: 1_200_000,
+          cantidad: 12,
+          unidad: 'unidades',
+          equipo: null,
+        }),
+      ],
+    });
+
+    const html = generarHtmlInforme(conCantidad);
+
+    expect(html).toContain('P. unitario');
+    expect(html).toContain('12 unidades');
+    expect(html).toContain('1.000');
+    expect(html).toContain('12.000');
+    expect(html).toContain('colspan="4">Total');
+  });
 });

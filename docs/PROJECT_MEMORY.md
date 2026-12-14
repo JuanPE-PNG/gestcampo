@@ -174,6 +174,14 @@ Los dos ejes son independientes. “Sincronizado” no significa “terminado”
 9. Cualquier día pasado se puede editar, sin excepciones.
 10. Todos los datos son exportables completos sin la app.
 
+### Regla del precio unitario
+
+El monto de un gasto es **lo que se pagó en total**, no el precio de cada
+unidad: `12 tuercas por 12 mil` son 12.000 en total. El valor unitario se
+**calcula** (total ÷ cantidad) y se muestra en el chat, en Días, en el PDF y en
+el Excel. No se guarda como campo aparte. Con cantidad 1 o sin monto no se
+muestra.
+
 ### Regla de “Otros”
 
 Un gasto que no encaja en ninguna categoría **no queda sin clasificar**: va a
@@ -264,6 +272,7 @@ Sesiones:
 - [x] **Sesión 3. Días y detalle del día.** Tarjetas de día con total y badges, resumen del día con botón de revisión, filtros accesibles y gastos con etiqueta completa para el lector de pantalla.
 - [x] **Sesión 4. Informes.** Selector de período accesible, campos de fecha con etiqueta, vista previa con total y grupos leídos completos, calidad del dato con avisos y botones de PDF y Excel compartidos.
 - [x] **Sesión 5. Onboarding, háptica e ícono.** Bienvenida de tres pasos (una sola vez, después del login y debajo del bloqueo de suscripción), vibración corta al guardar y al revisar, ícono adaptativo, monocromo, splash y favicon nuevos generados por script, y repaso de objetivos táctiles.
+- [x] **Ajustes posteriores.** Tildes rotas del informe, Excel más claro (portada, filtros, totales) y precio unitario derivado en app, PDF y Excel. Diagnóstico de voz en Ajustes.
 - [ ] **Sesión 6. Prueba de usabilidad.** Con la persona real, en el teléfono.
 
 F9 queda como estaba: endurecimiento, rendimiento y piloto de dos semanas.
@@ -388,11 +397,14 @@ scripts/generar-corpus.mjs              generador reproducible (semilla fija)
 - Días y detalle del día con tarjetas, badges, filtros accesibles y gastos anulados legibles (sin bajar el contraste).
 - Informes con selector accesible, campos con etiqueta, vista previa leída completa y botones de PDF y Excel unificados.
 - Onboarding de tres pasos, una sola vez; vibración al guardar y al revisar; ícono, splash y favicon propios.
-- `npm run verify` ejecuta typecheck, lint y tests (271 pruebas).
+- Precio unitario derivado del total y la cantidad, visible en el chat, en Días, en el PDF y en el Excel.
+- Excel con portada, filtros, totales y columnas de cantidad y precio unitario; PDF con detalle más claro y fila de total.
+- `npm run verify` ejecuta typecheck, lint y tests (277 pruebas).
 
 **No existe todavía:**
 
 - Prueba de usabilidad con la persona real (F8, sesión 6).
+- Diagnóstico del fallo de transcripción de voz en el APK: queda registrado en Ajustes → Voz.
 - Build de desarrollo y prueba de voz en dispositivo (F7).
 - Prueba en dispositivo de F6.2 (bloqueo, copia y restauración).
 
@@ -429,6 +441,8 @@ npm run verify       # las tres anteriores, en orden
 - **Voz — rendimiento:** el modelo corre en CPU a 2 hilos. Falta medir cuánto tarda en el teléfono real y, si es lento, evaluar cuantización más chica o GPU.
 - **Voz — audio y servidor:** hoy solo se sincroniza la ruta local del audio (`audio_uri`) y la transcripción queda en el teléfono. En otro teléfono la nota no suena. Falta decidir si se sube a Storage.
 - **Voz — reintento:** resuelto. Desde la burbuja se puede reintentar; los gastos no se duplican y dos transcripciones de la misma nota no corren a la vez.
+- **Voz — fallo en el APK:** la transcripción no funcionó en el build de prueba. Se agregó diagnóstico (Ajustes → Voz muestra el último error y los datos del audio, y hay un botón “Probar con la última nota”). Falta leer ese mensaje para corregir la causa.
+- **Precio unitario:** se deriva del total y la cantidad; no se guarda. Si una compra no trae cantidad, no se puede mostrar.
 - **Conectividad:** la app no detecta “sin conexión” porque funciona offline; el estado se comunica con la barra de sincronización. Si hace falta un aviso explícito, hay que sumar NetInfo.
 - **Dispositivo:** falta decidir si el segundo teléfono se bloquea o se transfiere.
 - **Cifrado:** en reposo por ahora; evaluar extremo a extremo más adelante.
@@ -470,6 +484,15 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-14 — Ajustes: tildes, exportadores y precio unitario
+
+- Se corrigió `informes.tsx`, que había quedado con caracteres rotos (“categorÃ­a”) por una reescritura con codificación equivocada.
+- Excel: nueva portada con período y totales, filtros en el encabezado, fila de total en cada hoja y columnas de cantidad, unidad y precio unitario.
+- PDF: detalle con cantidad y precio unitario, fila de total, filas alternadas y tarjeta de promedio.
+- Precio unitario derivado (`total ÷ cantidad`) y visible también en el chat y en Días.
+- Voz: los fallos se guardan con su motivo y los datos del audio; Ajustes → Voz muestra el último error y permite probar con la última nota. El chat avisa si falta el modelo.
+- Pruebas: **277** (6 nuevas).
 
 ### 2026-12-14 — Dependencias al día y sin vulnerabilidades
 

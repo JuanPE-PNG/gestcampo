@@ -6,7 +6,7 @@
  */
 
 import { formatearFechaLarga } from '@/domain/fechas';
-import { formatearMonto } from '@/domain/money';
+import { formatearMonto, precioUnitarioMenor } from '@/domain/money';
 
 import type { Informe } from './informe';
 import type { TipoPeriodo } from './periodo';
@@ -88,25 +88,52 @@ export function generarHtmlInforme(informe: Informe): string {
     informe.gastos.length === 0
       ? '<tr><td colspan="5">Sin gastos en el período.</td></tr>'
       : informe.gastos
-          .map(
-            (gasto) => `
+          .map((gasto) => {
+            const unitario = precioUnitarioMenor(
+              gasto.montoMenor,
+              gasto.cantidad,
+            );
+            const cantidad =
+              gasto.cantidad !== null && gasto.cantidad > 1
+                ? `${gasto.cantidad}${gasto.unidad ? ` ${esc(gasto.unidad)}` : ''}`
+                : '—';
+
+            return `
               <tr>
                 <td>${esc(gasto.fecha)}</td>
-                <td>${esc(gasto.concepto)}${
-                  gasto.etiqueta
-                    ? ` <span class="etiqueta">(${esc(gasto.etiqueta)})</span>`
-                    : ''
+                <td>
+                  ${esc(gasto.concepto)}${
+                    gasto.etiqueta
+                      ? ` <span class="etiqueta">(${esc(gasto.etiqueta)})</span>`
+                      : ''
+                  }
+                  <div class="sub">${esc(gasto.categoriaNombre)}${
+                    gasto.equipo ? ` · ${esc(gasto.equipo)}` : ''
+                  }</div>
+                </td>
+                <td class="num">${cantidad}</td>
+                <td class="num">${
+                  unitario === null ? '—' : formatearMonto(unitario)
                 }</td>
-                <td>${esc(gasto.categoriaNombre)}</td>
-                <td>${gasto.equipo ? esc(gasto.equipo) : '—'}</td>
                 <td class="num">${
                   gasto.montoMenor === null
                     ? '<span class="sin-monto">Sin monto</span>'
                     : formatearMonto(gasto.montoMenor)
                 }</td>
-              </tr>`,
-          )
+              </tr>`;
+          })
           .join('');
+
+  const totalGastosHtml =
+    informe.gastos.length > 0
+      ? `
+    <tfoot>
+      <tr class="total">
+        <td colspan="4">Total</td>
+        <td class="num">${formatearMonto(informe.totalMenor)}</td>
+      </tr>
+    </tfoot>`
+      : '';
 
   const problemas: string[] = [];
   if (informe.calidad.sinMonto > 0) {
@@ -123,6 +150,11 @@ export function generarHtmlInforme(informe: Informe): string {
     problemas.length > 0
       ? `<div class="calidad">Revisar: ${problemas.join(' · ')}</div>`
       : '<div class="calidad ok">Datos completos: sin pendientes de monto, categoría ni revisión.</div>';
+
+  const promedio =
+    informe.cantidadGastos === 0
+      ? 0
+      : Math.round(informe.totalMenor / informe.cantidadGastos);
 
   const equiposHtml =
     informe.porEquipo.length > 0
@@ -181,6 +213,7 @@ export function generarHtmlInforme(informe: Informe): string {
       border: 1px solid #dce1e4;
       border-radius: 8px;
       padding: 10px 12px;
+      background: #fbfcfa;
     }
     .tarjeta .label {
       color: #5b6670;
@@ -200,13 +233,24 @@ export function generarHtmlInforme(informe: Informe): string {
     th {
       text-align: left;
       font-size: 10px;
-      color: #5b6670;
-      border-bottom: 1px solid #dce1e4;
-      padding: 4px 6px;
+      color: #14532d;
+      background: #edf2ee;
+      border-bottom: 1px solid #c9d6cc;
+      padding: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
     }
-    td { padding: 5px 6px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
+    td { padding: 6px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
+    tbody tr:nth-child(even) { background: #f7f8f6; }
     td.num, th.num { text-align: right; white-space: nowrap; }
     tr { page-break-inside: avoid; }
+    .sub { color: #5b6670; font-size: 9px; margin-top: 1px; }
+    tfoot td {
+      border-top: 2px solid #14532d;
+      border-bottom: none;
+      font-weight: 800;
+      padding-top: 8px;
+    }
     .etiqueta { color: #5b6670; font-size: 10px; }
     .sin-monto { color: #b45309; font-weight: 700; }
     .calidad {
@@ -248,6 +292,10 @@ export function generarHtmlInforme(informe: Informe): string {
       <div class="valor">${informe.cantidadGastos}</div>
     </div>
     <div class="tarjeta">
+      <div class="label">Promedio</div>
+      <div class="valor">${formatearMonto(promedio)}</div>
+    </div>
+    <div class="tarjeta">
       <div class="label">Anulados</div>
       <div class="valor">${informe.cantidadAnulados}</div>
     </div>
@@ -277,12 +325,13 @@ export function generarHtmlInforme(informe: Informe): string {
       <tr>
         <th>Fecha</th>
         <th>Concepto</th>
-        <th>Categoría</th>
-        <th>Equipo</th>
+        <th class="num">Cantidad</th>
+        <th class="num">P. unitario</th>
         <th class="num">Monto</th>
       </tr>
     </thead>
     <tbody>${filasGastos}</tbody>
+    ${totalGastosHtml}
   </table>
 
   <footer>

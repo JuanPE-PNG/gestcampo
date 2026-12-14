@@ -31,6 +31,9 @@ export type GastoInforme = {
   creadoEn: InstanteISO;
   concepto: string;
   montoMenor: number | null;
+  /** Unidades compradas, cuando el mensaje las menciona. */
+  cantidad: number | null;
+  unidad: string | null;
   categoriaNombre: string;
   etiqueta: string | null;
   equipo: string | null;
@@ -115,6 +118,8 @@ export function hashInforme(informe: Omit<Informe, 'hash'>): string {
       gasto.fecha,
       gasto.montoMenor,
       gasto.concepto,
+      gasto.cantidad,
+      gasto.unidad,
     ]),
   });
 
@@ -173,6 +178,8 @@ export function construirInforme(entrada: EntradaInforme): Informe {
       creadoEn: gasto.creadoEn,
       concepto: gasto.concepto,
       montoMenor: gasto.montoMenor,
+      cantidad: gasto.cantidad,
+      unidad: gasto.unidad,
       categoriaNombre: nombreCategoria(gasto, nombres),
       etiqueta: gasto.etiqueta,
       equipo: gasto.equipo,
