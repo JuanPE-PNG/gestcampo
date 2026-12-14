@@ -190,7 +190,7 @@ export default function DiaScreen() {
         <EstadoVacio
           icono="alert-circle-outline"
           titulo="Día no válido"
-          texto="No pudimos leer la fecha. Volvé atrás y elegí un día de la lista."
+          texto="No pudimos leer la fecha. Vuelve atrás y elige un día de la lista."
         />
         <View style={styles.accionVolver}>
           <Boton
@@ -294,8 +294,8 @@ export default function DiaScreen() {
             ListEmptyComponent={
               <EstadoVacio
                 icono="receipt-outline"
-                titulo="No hay gastos acá"
-                texto="Probá con otro filtro o anotá un gasto nuevo."
+                titulo="No hay gastos aquí"
+                texto="Prueba con otro filtro o anota un gasto nuevo."
               />
             }
           />

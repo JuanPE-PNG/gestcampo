@@ -56,6 +56,6 @@ export async function descargarModelo(
 
   if (!estado.descargado) {
     await FileSystem.deleteAsync(destino, { idempotent: true }).catch(() => {});
-    throw new Error('El modelo quedó incompleto. Intentá de nuevo.');
+    throw new Error('El modelo quedó incompleto. Intenta de nuevo.');
   }
 }

@@ -1,6 +1,6 @@
 # Memoria del proyecto — GestCampo
 
-> **Última actualización:** 2026-12-09
+> **Última actualización:** 2026-12-14
 > **Fase actual:** F8 en curso — sesiones 1 a 5 hechas; queda la prueba de usabilidad (sesión 6)
 > **Versión de la app:** 0.1.0
 
@@ -12,9 +12,9 @@ Este archivo es la fuente de contexto entre sesiones. Si estás leyendo esto en 
 
 1. **Leelo completo antes de escribir código.**
 2. Leé también `docs/WORKFLOW.md`: el flujo de trabajo y las pruebas son obligatorios. Si el trabajo toca F6, leé `docs/CUENTAS_Y_BACKUPS.md`; si toca el parser, `docs/DECISION_PARSER.md`.
-3. Verificá el estado real con `git log --oneline -10` y `npm run verify`.
+3. Verifica el estado real con `git log --oneline -10` y `npm run verify`.
 4. **No implementes nada fuera del alcance congelado (§3)** sin que el dueño lo pida.
-5. Al terminar la sesión: actualizá §7 (roadmap), §8 (estado), §9 (deudas) y §12 (bitácora), y hacé commit.
+5. Al terminar la sesión: actualiza §7 (roadmap), §8 (estado), §9 (deudas) y §12 (bitácora), y haz commit.
 
 **Idioma:** documentación y nombres de dominio en español. Las APIs de librerías, en inglés.
 
@@ -470,6 +470,12 @@ Ideas confirmadas para después del lanzamiento, sin entrar en el alcance actual
 ---
 
 ## 12. Bitácora
+
+### 2026-12-14 — Textos en español neutro
+
+- Se pasaron todos los textos visibles de la app (avisos, errores, botones, onboarding, pantallas) de voseo a español neutro con “tú”: “anota”, “revisa”, “puedes”, “intenta”.
+- También se cambió “acá” por “aquí” y se corrigieron los comentarios y la documentación.
+- Pruebas: **271** (sin cambios).
 
 ### 2026-12-10 — F8, sesión 5: onboarding, háptica e ícono
 

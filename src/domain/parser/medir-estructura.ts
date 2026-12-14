@@ -4,7 +4,7 @@
  * Compara, caso por caso: cantidad de ítems, monto, concepto, cantidad,
  * unidad, equipo y bandera de revisión.
  *
- * La categoría no se mide acá: llega en la sesión 5.
+ * La categoría no se mide aquí: llega en la sesión 5.
  */
 
 import type { CasoParser, GastoEsperado } from './corpus-types';

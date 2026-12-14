@@ -4,7 +4,7 @@ import { formatearReporte, medirMontos } from './medir-montos';
 /**
  * Medición de montos sobre el corpus de desarrollo.
  *
- * El corpus de reserva no se mide acá a propósito: se evalúa recién al
+ * El corpus de reserva no se mide aquí a propósito: se evalúa recién al
  * cierre de F1, para no ajustar las reglas contra él.
  */
 describe('extracción de montos (corpus de desarrollo)', () => {

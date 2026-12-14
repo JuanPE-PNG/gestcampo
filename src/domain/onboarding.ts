@@ -20,21 +20,21 @@ export type PasoOnboarding = {
 export const PASOS_ONBOARDING: PasoOnboarding[] = [
   {
     icono: 'chatbubbles-outline',
-    titulo: 'Anotá como en WhatsApp',
+    titulo: 'Anota como en WhatsApp',
     texto:
-      'Escribí o grabá lo que gastaste, como se lo contarías a alguien. Se guarda al instante, aunque no haya señal.',
+      'Escribe o graba lo que gastaste, como se lo contarías a alguien. Se guarda al instante, aunque no haya señal.',
   },
   {
     icono: 'calendar-outline',
-    titulo: 'Revisá el día',
+    titulo: 'Revisa el día',
     texto:
-      'Cada anotación aparece en Días con su total. Corregí, revisá o anulá cuando quieras: ningún día se cierra.',
+      'Cada anotación aparece en Días con su total. Corrige, revisa o anula cuando quieras: ningún día se cierra.',
   },
   {
     icono: 'document-text-outline',
-    titulo: 'Compartí el informe',
+    titulo: 'Comparte el informe',
     texto:
-      'Generá el PDF para entregar y el Excel para trabajar los números. Todo sale del teléfono, sin internet.',
+      'Genera el PDF para entregar y el Excel para trabajar los números. Todo sale del teléfono, sin internet.',
   },
 ];
 

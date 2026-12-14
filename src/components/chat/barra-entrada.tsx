@@ -66,7 +66,7 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
       if (!permiso.granted) {
         Alert.alert(
           'Micrófono',
-          'GestCampo necesita permiso para grabar. Podés activarlo en los ajustes del teléfono.',
+          'GestCampo necesita permiso para grabar. Puedes activarlo en los ajustes del teléfono.',
         );
         return;
       }
@@ -87,7 +87,7 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
       setGrabando(true);
     } catch {
       if (stream.isStreaming) stream.stop();
-      Alert.alert('No se pudo grabar', 'Revisá el micrófono e intentá de nuevo.');
+      Alert.alert('No se pudo grabar', 'Revisa el micrófono e intenta de nuevo.');
     } finally {
       setPreparando(false);
     }
@@ -112,23 +112,23 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
         Alert.alert(
           revision.motivo === 'muy-corta' ? 'Grabación muy corta' : 'Grabación muy larga',
           revision.motivo === 'muy-corta'
-            ? 'Mantené la nota un segundo o más y volvé a intentar.'
+            ? 'Mantén la nota un segundo o más y vuelve a intentar.'
             : 'La nota superó los dos minutos.',
         );
         return;
       }
 
       if (!resultado?.uri) {
-        Alert.alert('No se pudo guardar la nota', 'Intentá de nuevo.');
+        Alert.alert('No se pudo guardar la nota', 'Intenta de nuevo.');
         return;
       }
 
       const guardada = await onEnviarAudio(resultado.uri);
       if (!guardada) {
-        Alert.alert('No se pudo guardar la nota', 'Intentá de nuevo.');
+        Alert.alert('No se pudo guardar la nota', 'Intenta de nuevo.');
       }
     } catch {
-      Alert.alert('No se pudo guardar la nota', 'Intentá de nuevo.');
+      Alert.alert('No se pudo guardar la nota', 'Intenta de nuevo.');
     } finally {
       setGrabando(false);
       finalizando.current = false;
@@ -177,7 +177,7 @@ export function BarraEntrada({ onEnviar, onEnviarAudio, enviando }: Props) {
           style={styles.grabacion}>
           <View style={styles.puntoGrabacion} />
           <Text style={styles.grabacionTexto}>
-            Grabando {formatearDuracion(transcurrido)} · tocá para detener
+            Grabando {formatearDuracion(transcurrido)} · toca para detener
           </Text>
         </Pressable>
       ) : (

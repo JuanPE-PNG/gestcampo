@@ -193,7 +193,7 @@ export default function ChatScreen() {
       exito();
       return true;
     } catch {
-      setError('No se pudo guardar el mensaje. Intentá de nuevo.');
+      setError('No se pudo guardar el mensaje. Intenta de nuevo.');
       aviso();
       return false;
     } finally {
@@ -216,7 +216,7 @@ export default function ChatScreen() {
 
       return true;
     } catch {
-      setError('No se pudo guardar la nota de voz. Intentá de nuevo.');
+      setError('No se pudo guardar la nota de voz. Intenta de nuevo.');
       aviso();
       return false;
     } finally {
@@ -257,7 +257,7 @@ export default function ChatScreen() {
       if (avisar) {
         Alert.alert(
           'No se pudo transcribir',
-          e instanceof Error ? e.message : 'Intentá de nuevo.',
+          e instanceof Error ? e.message : 'Intenta de nuevo.',
         );
       }
     } finally {
@@ -383,7 +383,7 @@ export default function ChatScreen() {
           <EstadoVacio
             icono="chatbubbles-outline"
             titulo="Todavía no hay mensajes"
-            texto="Escribí abajo lo que se gastó. Se guarda al instante, aunque no haya señal."
+            texto="Escribe abajo lo que se gastó. Se guarda al instante, aunque no haya señal."
           />
         ) : (
           <FlatList
